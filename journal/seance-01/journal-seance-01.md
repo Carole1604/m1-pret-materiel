@@ -8,7 +8,7 @@
 | **Durée réelle** | 1h35 |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-01/journal-seance-01.md` |
-| **Dernier commit** |  |
+| **Dernier commit** | 02d7931 |
 
 ---
 
