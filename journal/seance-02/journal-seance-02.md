@@ -50,7 +50,9 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
-> Réponse :
+> Réponse : 
+- Ces deux lignes produisent exactement le même HTML. <?= est plus court et plus lisible au milieu du HTML, et le point-virgule y est facultatif. On le réserve à l'affichage d'une valeur. Pour de la logique (if, foreach, calculs), on utilise <?php ... ?> 
+- Cette valeur est écrite dans un attribut HTML (href="detail.php?id=...") sans passer par e(). Le (int) garantit qu'aucun caractère dangereux (", <, >) ne peut s'y glisser. C'est une autre façon de sécuriser l'affichage : quand on sait que la valeur doit être un nombre, on la force en nombre.
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
@@ -133,7 +135,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 | :---- | :---- | :---- | :---- |
-|  |  |  |  |
+|  | Toutes les pastilles grises, texte « HTML si vrai » affiché | match inversé, <span> hors du <td>, modèle de if recopié tel quel | Valeurs testées à gauche du =>, <span> dans le <td>, boucle dans le else |
 
 ---
 

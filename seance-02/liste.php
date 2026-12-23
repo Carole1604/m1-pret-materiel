@@ -57,14 +57,28 @@ $equipements = $pdo->query('SELECT * FROM equipements ORDER BY reference')->fetc
         </tr>
       </thead>
         <tbody>
-          <?php foreach ($equipements as $eq): ?>
+          <?php if (empty($equipements)): ?>
             <tr>
-              <td><?= e($eq['reference']) ?></td>
-              <td><?= e($eq['designation']) ?></td>
-              <td><?= e($eq['etat']) ?></td>
-              <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
+              <td colspan="4" class="text-center text-muted">Aucun équipement</td>
             </tr>
-          <?php endforeach; ?>
+          <?php else: ?>
+            <?php foreach ($equipements as $eq): ?>
+              <?php
+              $classe = match ($eq['etat']) {
+                  'Disponible' => 'text-bg-success',
+                  'Prêté'      => 'text-bg-warning',
+                  'En panne'   => 'text-bg-danger',
+                  default      => 'text-bg-secondary',
+              };
+              ?>
+              <tr>
+                <td><?= e($eq['reference']) ?></td>
+                <td><?= e($eq['designation']) ?></td>
+                <td><span class="badge <?= $classe ?>"><?= e($eq['etat']) ?></span></td>
+                <td><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= (int) $eq['id'] ?>">Voir</a></td>
+              </tr>
+            <?php endforeach; ?>
+          <?php endif; ?>
         </tbody>
 
     </table>
