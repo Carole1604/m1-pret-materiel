@@ -6,10 +6,10 @@
 | **Nom et prénom** | RANDRIANARISOA Tsirofotia Carole Michella |
 | **Date** | 23/12/2026 |
 | **Durée réelle** |  |
-| **Dépôt public** |  |
+| **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-02/journal-seance-02.md` |
 | **Dernier commit** |  |
-| **Système et version de PHP** |  |
+| **Système et version de PHP** | Linux Mint 22.1, PHP 8.3.6 |
 
 ---
 
@@ -32,8 +32,8 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
 | 10 min | 1 |  Mise en place : copie de seance-01 en seance-02, renommage en .php, création de data/, inc/ et .gitignore, correction des liens | pas de difficultés|  |
-|  | 2 |  |  |  |
-|  | 3 |  |  |  |
+|  | 2 | Liste alimentée par la base, pastilles avec match, message « Aucun équipement » | match inversé, <span> hors du <td> | Valeur testée à gauche du =>, <span> dans le <td> |
+|  | 3 | 	Formulaire : liste dynamique, présélection, validation serveur, conservation de la saisie, transaction et redirection | WHERE après ORDER BY, value sur la référence, noms de colonnes faux dans l'INSERT | Ordre des clauses SQL, value = id, correspondance champ → colonne dans execute() |
 |  | 4 |  |  |  |
 |  | 5 |  |  |  |
 |  | 6 |  |  |  |
@@ -46,7 +46,7 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 > Réponse :
 - À chaque exécution, schema.sql commence par DROP TABLE IF EXISTS, qui supprime les tables et toutes leurs données avant de les recréer. La base repart donc de zéro : on retrouve toujours 4 équipements, et le second VP-001 ne provoque pas d'erreur UNIQUE, car le premier a été supprimé avec la table.
 - Le rôle de ERRMODE_EXCEPTION est toute erreur SQL lance une PDOException. Sans ce réglage, une requête qui échoue renvoie juste false, et on ne s'en rend pas compte. 
-- 
+- Sqlite n'est pas versionné car il est régénérable, c'est un fichier binaire qui change sans arrêt, et il contient des données personnelles
 
 **Partie 2 : quelle différence entre `<?= ... ?>` et `<?php echo ... ?>` ? Pourquoi `(int)` devant `$eq['id']` ?**
 
@@ -56,11 +56,11 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 3 : que se passe-t-il à l'actualisation (F5) après un enregistrement ? Le résultat serait-il le même sans redirection ?**
 
-> Réponse :
+> Réponse : Sans redirection, la dernière requête du navigateur est le POST. F5 le renvoie, et le navigateur demande « Renvoyer les données du formulaire ? ». Avec la redirection, la dernière requête est un GET vers liste.php, donc F5 recharge simplement la liste. Ce mécanisme s'appelle Post / Redirect / Get (PRG) 
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
-> Réponse :
+> Réponse : 
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
@@ -72,12 +72,12 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Test | Résultat observé | Conforme au cahier des charges ? |
 | :---- | :---- | :---- |
-| Formulaire vide |  |  |
-| E-mail invalide |  |  |
-| Retour antérieur à la sortie |  |  |
-| Prêt valide : prêt enregistré, état de l'équipement modifié |  |  |
-| Actualisation (F5) après enregistrement |  |  |
-| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement |  |  |
+| Formulaire vide | Alerte avec 5 erreurs, champs en rouge  |  |
+| E-mail invalide | L'adresse e-mail n'est pas valide », saisie conservée |  |
+| Retour antérieur à la sortie | Le retour prévu ne peut pas être antérieur… |  |
+| Prêt valide : prêt enregistré, état de l'équipement modifié | Redirection vers la liste, équipement « Prêté », prêt dans la table |  |
+| Actualisation (F5) après enregistrement | Simple rechargement de la liste, pas de nouvel envoi |  |
+| Équipement déjà prêté, valeur du champ modifiée dans les outils de développement | Veuillez choisir un équipement disponible », rien n'est enregistré |  |
 
 ---
 
@@ -136,6 +136,8 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 | :---- | :---- | :---- | :---- |
 |  | Toutes les pastilles grises, texte « HTML si vrai » affiché | match inversé, <span> hors du <td>, modèle de if recopié tel quel | Valeurs testées à gauche du =>, <span> dans le <td>, boucle dans le else |
+| SQLSTATE[HY000]: General error: 1 near "WHERE": syntax error (formulaire.php, ligne 4) | WHERE placé après ORDER BY | WHERE … ORDER BY … | Respecter l'ordre des clauses SQL |
+| SQLSTATE[HY000]: General error: 1 table prets has no column named nom_emprunteur (formulaire.php, ligne 52) | Noms des champs du formulaire utilisés à la place des colonnes |emprunteur, date_retour_prevue  | Relire schema.sql avant d'écrire un INSERT |
 
 ---
 
