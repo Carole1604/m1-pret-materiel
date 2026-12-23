@@ -163,7 +163,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 **5\. Différence entre `include` et `require`**
 
 **6\. Deux défauts de l'organisation actuelle du code (une page, un fichier)**
-
+- PHP Parse error: syntax error, unexpected token "else". La cause : un else: sans if: correspondant, et du code collé depuis une autre page. 
 ---
 
 ## 9\. Bilan
