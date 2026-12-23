@@ -1,12 +1,12 @@
-```markdown
+
 # Préparation de la séance 2 : installation de PHP
 
 
 | | |
 |---|---|
 | **Numéro ETU** | ETU003186 |
-| **Système** (Windows, macOS, Linux et version) | Linux |
-| **Méthode d'installation** | terminal |
+| **Système** (Windows, macOS, Linux et version) | Linux Mint 22.1  |
+| **Méthode d'installation** | Gestionnaire de paquets APT |
 | **Durée de l'installation** | 10 min|
 
 
@@ -21,6 +21,7 @@ Zend Engine v4.3.6, Copyright (c) Zend Technologies
     with Zend OPcache v8.3.6, Copyright (c), by Zend Technologies
 
 **Test 2, extensions :**
+
 ```
 mbstring
 pdo_sqlite
@@ -29,7 +30,6 @@ sqlite3
 
 **Test 3, `php test.php` :**
 
-carole@carole:~/Documents/M1/test-php$ php test.php
 PHP 8.3.6 fonctionne
 SQLite OK : Aina 
 
@@ -48,6 +48,7 @@ Oui. `php -S localhost:8000` a démarré et la page http://localhost:8000 affich
 
 
 ## Usage de l'IA (si utilisée)
- Aucun les demandes etaient clair 
- 
-```
+ - **Prompt envoyé :** sortie de `php -v` et du test 2 où seule `mbstring` apparaissait, avec une demande d'aide.
+- **Réponse retenue :** PHP 8.3.6 était conforme, mais le paquet `php8.3-sqlite3` manquait.
+- **Vérification effectuée :** nouveau test 2 (trois extensions), `php test.php` (« SQLite OK : Aina ») et affichage de la page du serveur intégré.
+
