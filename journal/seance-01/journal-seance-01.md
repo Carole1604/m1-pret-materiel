@@ -5,8 +5,8 @@
 | **Numéro ETU** | ETU003186  |
 | **Nom et prénom** | RANDRIANARISOA Tsirofotia Carole Michella  |
 | **Date** | 23/12/2026 |
-| **Durée réelle** |  |
-| **Dépôt public** |  |
+| **Durée réelle** | 1h35 |
+| **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-01/journal-seance-01.md` |
 | **Dernier commit** |  |
 
