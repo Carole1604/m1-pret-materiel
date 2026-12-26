@@ -34,8 +34,8 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 | 10 min | 1 |  Mise en place : copie de seance-01 en seance-02, renommage en .php, création de data/, inc/ et .gitignore, correction des liens | pas de difficultés|  |
 |  | 2 | Liste alimentée par la base, pastilles avec match, message « Aucun équipement » | match inversé, <span> hors du <td> | Valeur testée à gauche du =>, <span> dans le <td> |
 |  | 3 | 	Formulaire : liste dynamique, présélection, validation serveur, conservation de la saisie, transaction et redirection | WHERE après ORDER BY, value sur la référence, noms de colonnes faux dans l'INSERT | Ordre des clauses SQL, value = id, correspondance champ → colonne dans execute() |
-|  | 4 |  |  |  |
-|  | 5 |  |  |  |
+|  | 4 | detail.php dynamique : équipement lu par requête préparée, historique trié, bouton « Emprunter » conditionnel, 404 si l'id est invalide, redirection du formulaire vers le détail | Parse error (else en trop), code de liste.php collé dans la carte | Un seul if/else/endif autour de la carte et de l'historique, toute la logique dans le bloc PHP du haut |
+|  | 5 | Création de inc/header.php et inc/footer.php, variables $titre et $pageActive, les 4 pages les utilisent, page d'accueil créée | </main> en double, footer non remplacé dans detail.php | Suppression des </main> en trop, require du footer partout |
 |  | 6 |  |  |  |
 |  | 7 |  |  |  |
 
@@ -60,7 +60,14 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 **Partie 5 : combien de lignes étaient identiques entre vos pages avant la factorisation ? Quelle différence entre `include` et `require` ? Qu'y a-t-il de fragile dans le partage de variables entre fichiers ?**
 
-> Réponse : 
+> Réponse : Dans seance-01/liste.html, le haut va de la ligne 1 à 42 (de <!DOCTYPE à <main>), soit 42 lignes, et le bas de la ligne 76 à 83, soit 8 lignes. Cela fait environ 50 lignes par page × 3 pages = 150 lignes dupliquées. Après factorisation, il n'en reste que 49, dans inc/. 
+La difference entre include et require: 
+- avec include, si le fichier est introuvable, PHP affiche un Warning et continue : la page s'affiche, sans le pied de page ;
+- avec require, PHP déclenche une Fatal error et arrête le script.
+Ce qu'il y a de fragile: 
+- header.php utilise $titre et $pageActive sans les déclarer. Rien n'indique qu'il en a besoin, sauf en lisant son code.
+- Si une page oublie $titre, on obtient un Warning: Undefined variable et un titre vide. Si elle oublie $pageActive, aucun lien n'est actif. Fais le test pour noter le message exact.
+-Toutes les variables sont partagées : une variable de la page (par exemple $stmt ou $classe) peut être écrasée par un fichier inclus, ou l'inverse.
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
@@ -138,7 +145,7 @@ Message d'erreur PHP ou SQL copié exactement, avec le fichier et la ligne indiq
 |  | Toutes les pastilles grises, texte « HTML si vrai » affiché | match inversé, <span> hors du <td>, modèle de if recopié tel quel | Valeurs testées à gauche du =>, <span> dans le <td>, boucle dans le else |
 | SQLSTATE[HY000]: General error: 1 near "WHERE": syntax error (formulaire.php, ligne 4) | WHERE placé après ORDER BY | WHERE … ORDER BY … | Respecter l'ordre des clauses SQL |
 | SQLSTATE[HY000]: General error: 1 table prets has no column named nom_emprunteur (formulaire.php, ligne 52) | Noms des champs du formulaire utilisés à la place des colonnes |emprunteur, date_retour_prevue  | Relire schema.sql avant d'écrire un INSERT |
-
+| Not Found – The requested resource /formulaire.php was not found on this server. | Serveur php -S lancé depuis la racine du dépôt au lieu de seance-02/  |cd seance-02 puis relancer php -S localhost:8000 | Vérifier la ligne « Document root » au démarrage du serveur |
 ---
 
 ## 7\. Défi de niveau 3 (si réalisé)
