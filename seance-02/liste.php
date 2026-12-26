@@ -25,7 +25,7 @@ require __DIR__ . '/inc/header.php';
       </div>
       <div class="col-auto">
         <button type="submit" class="btn btn-primary">Rechercher</button>
-        <pre class="bg-light p-2"><?= e($sql) ?></pre>
+
       </div>
     </form>
     <div class="table-responsive">
