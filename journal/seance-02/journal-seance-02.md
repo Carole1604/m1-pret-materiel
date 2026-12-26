@@ -71,8 +71,14 @@ Ce qu'il y a de fragile:
 
 **Partie 6 : une requête préparée suffit-elle à elle seule à protéger l'application ? L'échappement HTML et la requête préparée sont-ils interchangeables ?**
 
-> Réponse :
+> Réponse : Non, une requête préparée ne suffit pas, et les deux protections ne sont pas interchangeables, car elles n'agissent pas au même moment :
 
+- La **requête préparée** protège la **base de données** contre l'**injection SQL**, au moment où la donnée **entre** dans une requête. La valeur est envoyée séparément, elle ne peut jamais devenir du code SQL. Elle sert pour tout `SELECT`, `INSERT` ou `UPDATE` qui contient une valeur venant de l'utilisateur.
+- L'**échappement HTML** (`htmlspecialchars`, notre fonction `e()`) protège la **page** contre la **faille XSS**, au moment où la donnée **sort** vers le HTML. Les caractères `<`, `>`, `"` et `'` sont transformés pour être affichés au lieu d'être interprétés.
+
+L'expérience B le prouve : le prêt `<script>alert('XSS')</script>` a été enregistré avec une requête préparée, donc sans risque pour la base, mais le script s'est quand même exécuté à l'affichage sans `e()`. À l'inverse, `e()` n'empêcherait pas `' OR '1'='1` de modifier une requête concaténée.
+
+Il faut donc les **deux** : requête préparée pour toute valeur envoyée à la base, échappement pour toute valeur affichée dans la page.
 ---
 
 ## 3\. Tests du formulaire (partie 3\)
@@ -92,19 +98,33 @@ Ce qu'il y a de fragile:
 
 ### Expérience A : injection SQL
 
-- **Requête avec concaténation** (copiez la ligne de code) :  
-- **Recherche normale** (valeur saisie et résultat) :  
-- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :  
-- **Correction appliquée** (copiez la ligne de code) :  
+- **Requête avec concaténation** :
+  `$sql = "SELECT * FROM equipements WHERE designation = '" . $q . "' ORDER BY reference";`
+  puis `$equipements = $pdo->query($sql)->fetchAll();`
+
+- **Recherche normale** :
+  `Caméra` → une seule ligne affichée : CA-007 · Caméra · En panne.
+  Remarque : avec `=`, la recherche est exacte. `camera` (sans accent ni majuscule) ne donne aucun résultat.
+
+- **Recherche `' OR '1'='1`** : requête obtenue, résultat affiché, explication :
+  - Requête obtenue : `SELECT * FROM equipements WHERE designation = '' OR '1'='1' ORDER BY reference`
+  - Résultat : les 4 équipements s'affichent, alors qu'aucun ne porte ce nom.
+  - Explication : la première apostrophe de la saisie ferme la chaîne SQL. La suite, `OR '1'='1`, n'est plus du texte mais du code SQL ajouté à la requête. Comme `'1'='1'` est toujours vrai, la condition `WHERE` est vraie pour chaque ligne. L'utilisateur a donc modifié la requête.
+
+- **Correction appliquée** :
+  `$stmt = $pdo->prepare('SELECT * FROM equipements WHERE designation = :q ORDER BY reference');`
+  `$stmt->execute(['q' => $q]);`
+
 - **Résultat après correction** :
+  `Caméra` donne toujours CA-007. `' OR '1'='1` affiche « Aucun équipement » : la saisie est envoyée séparément de la requête et traitée comme un simple texte. SQLite cherche une désignation qui s'écrit littéralement `' OR '1'='1`, et il n'y en a aucune.
 
 ### Expérience B : faille XSS
 
-- **Ligne de code sans échappement** :  
-- **Valeur enregistrée** :  
-- **Comportement observé dans la page** :  
-- **Explication** :  
-- **Correction appliquée et résultat** :
+- **Ligne de code sans échappement** : `<?= $pret['emprunteur'] ?>` (detail.php, ligne 73)
+- **Valeur enregistrée** : `<script>alert('XSS')</script>` comme nom d'emprunteur, prêt enregistré sur RP-003
+- **Comportement observé dans la page** : à l'ouverture de la page détail, une boîte d'alerte « XSS » s'affiche. Dans l'historique, le nom n'apparaît pas : la ligne commence directement par « · » et les dates. Avec Ctrl+U, le code source contient une vraie balise `<script>alert('XSS')</script>`.
+- **Explication** : sans `e()`, le texte venant de la base est inséré tel quel dans le HTML. Le navigateur ne peut pas savoir que c'était un nom : il voit une balise `<script>` et exécute son contenu. Le script étant stocké en base, il s'exécute chez chaque personne qui ouvre la page (XSS stockée). Un attaquant pourrait s'en servir pour voler des cookies de session ou rediriger vers un faux site.
+- **Correction appliquée et résultat** : `e()` remis (`<?= e($pret['emprunteur']) ?>`). Après rechargement, plus d'alerte, et le nom s'affiche comme du texte : `<script>alert('XSS')</script>`. Avec Ctrl+U, on voit `&lt;script&gt;alert(&#039;XSS&#039;)&lt;/script&gt;` : `htmlspecialchars` a transformé les caractères spéciaux pour qu'ils soient affichés et non interprétés. La requête préparée n'a pas empêché la faille : elle protège la base, pas l'affichage.
 
 ---
 
