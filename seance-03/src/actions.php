@@ -34,3 +34,23 @@ function action_liste(): void
 }
 
 
+function action_detail(int $id): void
+{
+    $stmt = connecter()->prepare('SELECT * FROM equipements WHERE id = :id');
+    $stmt->execute(['id' => $id]);
+    $equipement = $stmt->fetch();
+
+    if ($equipement === false) {
+        erreur(404, 'Équipement introuvable.');
+    }
+
+    $stmt = connecter()->prepare('SELECT * FROM prets WHERE equipement_id = :id ORDER BY date_sortie DESC');
+    $stmt->execute(['id' => $id]);
+    $prets = $stmt->fetchAll();
+
+    vue('detail', [
+        'equipement' => $equipement,
+        'prets'      => $prets,
+    ], $equipement['reference'] . ' · ' . $equipement['designation']);
+}
+
