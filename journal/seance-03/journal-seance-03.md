@@ -41,9 +41,9 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 | :---- | :---- | :---- | :---- | :---- |
 | 10 min | 1 | Observation de la requête avec `public/index.php` et `php -S localhost:8000 -t public` sur `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` | Confusion entre chemin et URI, et sur la raison de l'absence de « Not Found » | Le chemin est l'URI sans la partie après `?` ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` | 
 | 15 min | 2 | Table des routes avec motifs `(\d+)`, routeur `repartir()` (404/405), actions provisoires, `public/index.php` réduit au chargement et à l'appel du routeur | `erreur()` écrite dans `chemin_courant()` après le `return`, `http_response_code()` avec deux arguments | `erreur()` comme fonction séparée, `http_response_code($code)` puis `echo` du message |
-|  | 3 |  |  |  |
-|  | 4 |  |  |  |
-|  | 5 |  |  |  |
+| 20 min | 3 | Migration complète : `helpers.php` (`e`, `classe_etat`, `url`, `vue`, `rediriger`, `erreur`), `layout.php` avec lien actif calculé depuis le chemin, une action et un gabarit par page, formulaire GET/POST sur `/prets/nouveau`, nouvelle route `POST /prets/{id}/retour`, suppression des anciennes pages et de `inc/`, `init.php` adapté | « Not Found » sur les liens (encore en `.php`), `erreur.php` avec un document HTML complet imbriqué dans le layout, variables `$compteurs`/`$total` non calculées | Liens via `url()`, gabarits limités à leur morceau de page, calcul fait dans l'action puis transmis à `vue()` |
+| 10 min | 4 | Tests des 9 requêtes du tableau avec `curl` (codes 200, 302, 404, 405, 409) | Cas « prêt déjà rendu » : le prêt n° 3 est en cours dans la base de départ | Envoyer le POST deux fois : le premier rend le prêt, le second teste le refus |
+| 10 min | 5 | Expérience : base déplacée dans `public/` et téléchargée via `/pret.sqlite` (200), lecture des e-mails des emprunteurs ; tests de `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` (404) ; base remise dans `data/` | Confusion sur la raison des 404 | Les fichiers sont hors de `public/` : le serveur ne les trouve pas et le routeur répond 404 |
 |  | 6 |  |  |  |
 
 ### Questions posées par le TP
@@ -64,10 +64,19 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
 > Réponse :
+- Un seul fichier PHP est accessible directement depuis le navigateur : `public/index.php`. Tout le reste (`src/`, `templates/`, `init.php`, `data/`) est hors de `public/`, la racine du serveur. En séance 2, les 4 pages, `init.php` et les fichiers de `inc/` pouvaient tous être appelés directement.
+- Ce que chaque ancienne page répétait et qui n'est plus écrit qu'une fois :
+  - l'inclusion de `inc/db.php` et la connexion → `public/index.php` et `connecter()` (connexion unique grâce à `static`) ;
+  - `$titre`, `$pageActive`, `require header.php` et `footer.php` → `vue()` et `layout.php`, le lien actif étant calculé à partir du chemin courant ;
+  - le `match` des couleurs d'état → `classe_etat()` ;
+  - la lecture et la conversion de l'identifiant `(int) ($_GET['id'] ?? 0)` → le routeur (`intval`) ;
+  - `header('Location: …'); exit;` → `rediriger()` ;
+  - `http_response_code(404)` et le message d'erreur → `erreur()`.
+
 
 **Partie 5 : quelle règle d'architecture déduisez-vous pour les fichiers de configuration, les mots de passe et les bases de données ?**
 
-> Réponse :
+> Réponse : Les fichiers de configuration, les mots de passe et les bases de données ne doivent jamais se trouver dans le dossier exposé par le serveur web. Seul `public/` est accessible depuis le navigateur, et il ne contient que le point d'entrée et les fichiers destinés au navigateur (CSS, images). Tout le reste est placé en dehors, où le serveur ne peut pas l'envoyer. Ainsi, même si quelqu'un devine le nom d'un fichier sensible, il obtient une erreur 404 au lieu du fichier.
 
 ---
 
@@ -75,24 +84,27 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 | :---- | :---- | :---- |
-| `GET /` |  |  |
-| `GET /equipements/` |  |  |
-| `GET /equipements/3?q=x` |  |  |
-| `GET /equipements/999` |  |  |
-| `GET /equipements/abc` |  |  |
-| `POST /equipements` |  |  |
-| `GET /prets/3/retour` |  |  |
-| `POST /prets/3/retour` (prêt déjà rendu) |  |  |
-| `GET /index.php` |  |  |
+| `GET /` | 200, page d'accueil avec le tableau de bord | Oui : la route `GET #^/$#` existe et appelle `action_accueil()`. |
+| `GET /equipements/` | 200, liste des équipements | Oui : `chemin_courant()` retire la barre finale avec `rtrim`, le chemin devient `/equipements` et correspond à la route de la liste. |
+| `GET /equipements/3?q=x` | 200, fiche RP-003 | Oui : `parse_url(..., PHP_URL_PATH)` ne garde que le chemin `/equipements/3`. Le paramètre `q=x` est ignoré, car `action_detail()` ne l'utilise pas. |
+| `GET /equipements/999` | 404, page « Équipement introuvable » dans la mise en page | Oui : la route existe et `action_detail(999)` est appelée, mais l'équipement n'est pas en base, donc l'action appelle `erreur(404, ...)`. |
+| `GET /equipements/abc` | 404, page « Page introuvable » | Oui : le motif `(\d+)` n'accepte que des chiffres. Aucune route ne correspond au chemin, donc le routeur répond 404 sans appeler d'action. |
+| `POST /equipements` | 405, page « Méthode non autorisée pour cette adresse » | Oui : le chemin `/equipements` existe, mais seulement en GET. Le routeur a trouvé le chemin (`$chemin_connu = true`) sans trouver la méthode, donc il répond 405. |
+| `GET /prets/3/retour` | 405, page « Méthode non autorisée pour cette adresse » | Oui : la route du retour n'existe qu'en POST, car enregistrer un retour modifie la base. Un simple lien ou un préchargement du navigateur ne peut donc pas rendre un prêt. |
+| `POST /prets/3/retour` (prêt déjà rendu) | 1er envoi : 302 vers `/equipements/2`. 2e envoi : 409, page « Ce prêt a déjà été rendu » | Oui : la requête est correcte, mais elle est en conflit avec l'état du prêt (`date_retour_effective` déjà remplie). Le code 409 Conflict décrit ce cas, plutôt qu'un 404 (le prêt existe) ou un 405 (la méthode est la bonne). |
+| `GET /index.php` | 404, page « Page introuvable » | Oui : le serveur exécute bien `public/index.php`, mais le chemin reçu est `/index.php`, et aucune route ne lui correspond. L'application n'expose que des adresses sans `.php`. Le défi D proposerait plutôt une redirection 301 vers `/`. |
 
 ---
 
 ## 4\. Expérience de la partie 5 : exposer la base
 
-- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** :  
-- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** :  
-- **Explication du risque** :  
-- **Règle d'architecture retenue** :
+- **Adresse testée et code obtenu pour `/pret.sqlite` avec la base dans `public/`** : `http://localhost:8000/pret.sqlite` répond **200** et le navigateur télécharge directement le fichier `pret.sqlite`. Avec `curl`, on obtient le même fichier. En l'ouvrant avec PDO, on lit le nom et l'adresse e-mail de tous les emprunteurs (Rakoto, Rasoa, Hery…). Le serveur a envoyé le fichier tel quel, sans passer par `index.php` ni par aucune vérification.
+
+- **Codes obtenus pour `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` avec la base remise dans `data/`** : **404** pour les trois. Ces fichiers sont en dehors de `public/`, la racine du serveur. Le serveur ne les trouve pas dans `public/`, il transmet donc la requête à `public/index.php`, et le routeur répond 404 car aucune route ne correspond. Les fichiers ne sont ni exécutés ni téléchargés.
+
+- **Explication du risque** : n'importe qui, sans compétence technique, peut télécharger toute la base en devinant simplement le nom du fichier. Il obtient les données personnelles de tous les emprunteurs (noms et e-mails), et dans une vraie application il pourrait aussi y trouver des mots de passe. Il n'a pas besoin d'injection SQL ni de faille dans le code : l'erreur vient uniquement de l'emplacement du fichier.
+
+- **Règle d'architecture retenue** : seul ce qui doit être envoyé au navigateur va dans `public/` (le point d'entrée `index.php`, le CSS, les images, le JavaScript). Tout le reste reste en dehors : le code (`src/`), les gabarits (`templates/`), la configuration, les mots de passe et la base de données (`data/`).
 
 ---
 
