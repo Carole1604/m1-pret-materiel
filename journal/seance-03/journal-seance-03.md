@@ -5,7 +5,7 @@
 | **Numéro ETU** | ETU003186  |
 | **Nom et prénom** | RANDRIANARISOA Tsirofotia Carole Michella |
 | **Date** | 27/12/2026 |
-| **Durée réelle** |  |
+| **Durée réelle** | 2h15min |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel  |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
 | **Dernier commit** |  |
@@ -39,12 +39,13 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
+| 5 min | Mise en place | Copie de `seance-02` en `seance-03`, création de `public/`, `src/`, `templates/`, déplacement de `css/` dans `public/`, copie du journal | — | — |
 | 10 min | 1 | Observation de la requête avec `public/index.php` et `php -S localhost:8000 -t public` sur `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` | Confusion entre chemin et URI, et sur la raison de l'absence de « Not Found » | Le chemin est l'URI sans la partie après `?` ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` | 
 | 15 min | 2 | Table des routes avec motifs `(\d+)`, routeur `repartir()` (404/405), actions provisoires, `public/index.php` réduit au chargement et à l'appel du routeur | `erreur()` écrite dans `chemin_courant()` après le `return`, `http_response_code()` avec deux arguments | `erreur()` comme fonction séparée, `http_response_code($code)` puis `echo` du message |
 | 20 min | 3 | Migration complète : `helpers.php` (`e`, `classe_etat`, `url`, `vue`, `rediriger`, `erreur`), `layout.php` avec lien actif calculé depuis le chemin, une action et un gabarit par page, formulaire GET/POST sur `/prets/nouveau`, nouvelle route `POST /prets/{id}/retour`, suppression des anciennes pages et de `inc/`, `init.php` adapté | « Not Found » sur les liens (encore en `.php`), `erreur.php` avec un document HTML complet imbriqué dans le layout, variables `$compteurs`/`$total` non calculées | Liens via `url()`, gabarits limités à leur morceau de page, calcul fait dans l'action puis transmis à `vue()` |
 | 10 min | 4 | Tests des 9 requêtes du tableau avec `curl` (codes 200, 302, 404, 405, 409) | Cas « prêt déjà rendu » : le prêt n° 3 est en cours dans la base de départ | Envoyer le POST deux fois : le premier rend le prêt, le second teste le refus |
 | 10 min | 5 | Expérience : base déplacée dans `public/` et téléchargée via `/pret.sqlite` (200), lecture des e-mails des emprunteurs ; tests de `/src/db.php`, `/templates/layout.php`, `/data/pret.sqlite` (404) ; base remise dans `data/` | Confusion sur la raison des 404 | Les fichiers sont hors de `public/` : le serveur ne les trouve pas et le routeur répond 404 |
-|  | 6 |  |  |  |
+| 15 min | 6 | Défi A : routes écrites sous la forme `/equipements/{id}`, fonction `motif_route()` qui génère le motif régulier, tests de la partie 4 refaits | Échapper les accolades dans la regex | `\{[a-z_]+\}`, car `{}` signifie une répétition en regex |
 
 ### Questions posées par le TP
 
@@ -114,27 +115,63 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Mise en place et partie 1, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : création de l'arborescence et observation de la requête avec `public/index.php` (10 min)
+- **Prompt envoyé** : vérification de l'arborescence et de mes observations, puis demande du code de `config.php` et `db.php`
+- **Réponse retenue (résumé)** : le chemin est l'URI sans les paramètres ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` ; constantes `RACINE`, `DB_FILE`, `NOM_APPLICATION` ; connexion unique avec une variable `static`
+- **Réponse rejetée ou modifiée, avec la raison** : mes explications « le chemin, c'est le numéro 3 » et « c'est `parse_url` qui évite le Not Found » étaient fausses, je les ai corrigées
+- **Vérification effectuée (documentation, test, relecture du code)** : `connecter() === connecter()` renvoie `true` et la base contient 4 équipements
+- **Apprentissage (une phrase, avec vos mots)** : une variable `static` garde sa valeur d'un appel à l'autre, ce qui permet de n'ouvrir qu'une connexion.
 
 ### Échange n° 2
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Partie 2, niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : trous du routeur complétés seule (`preg_match`, `intval`, 405, 404), début de `erreur()` et des actions
+- **Prompt envoyé** : vérification, puis demande des fichiers `routes.php`, `helpers.php`, `actions.php` et `index.php`
+- **Réponse retenue (résumé)** : motif `(\d+)`, `erreur()` comme fonction séparée de type `never`, 6 actions provisoires, `index.php` réduit au chargement et à l'appel de `repartir()`
+- **Réponse rejetée ou modifiée, avec la raison** : mon `erreur()` était placé dans `chemin_courant()` après le `return` (code jamais exécuté), il a été déplacé
+- **Vérification effectuée (documentation, test, relecture du code)** : 6 adresses dans le navigateur, `curl -i -X POST` pour vérifier le 405
+- **Apprentissage (une phrase, avec vos mots)** : le routeur distingue une adresse inconnue (404) d'une méthode non prévue pour une adresse connue (405).
 
-*(Dupliquez le bloc autant de fois que nécessaire.)*
+### Échange n° 3
 
----
+- **Partie / niveau** : Partie 3, étapes A et B (helpers, layout, erreur, accueil), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : `layout.php` copié depuis `header.php` et `footer.php`, `erreur.php` et première action de l'accueil, qui donnaient « Not Found »
+- **Prompt envoyé** : demande de vérification et des versions finales
+- **Réponse retenue (résumé)** : `helpers.php` complet (`vue()` avec `extract`, `ob_start` et `ob_get_clean`), liens avec `url()`, lien actif avec `chemin_courant()` et `str_starts_with`, gabarit d'erreur limité à son bloc, calcul de l'accueil dans l'action. Usage limite pour le niveau 2 (fichiers fournis), je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune, chaque fichier a été relu
+- **Vérification effectuée (documentation, test, relecture du code)** : accueil identique à la séance 2, 404 affichée dans la mise en page, code HTTP vérifié avec `curl`
+- **Apprentissage (une phrase, avec vos mots)** : un gabarit ne contient que son morceau de page, `vue()` l'insère dans le layout grâce à la mise en tampon.
+
+### Échange n° 4
+
+- **Partie / niveau** : Partie 3, étapes C à G (liste, détail, formulaire, retour, nettoyage), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : gabarit de la liste copié avec `url()` sur le formulaire de recherche
+- **Prompt envoyé** : demande des versions finales des actions et gabarits
+- **Réponse retenue (résumé)** : une action et un gabarit par page, `erreur(404)` dans l'action détail, fonction commune `afficher_formulaire()` pour le GET et le POST, validations de la séance 2 conservées, nouvelle route de retour en transaction avec 409 si le prêt est déjà rendu. Usage limite pour le niveau 2, je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : j'ai corrigé moi-même `erreur.php`, qui contenait encore un document HTML complet
+- **Vérification effectuée (documentation, test, relecture du code)** : chaque route testée après sa migration, aucune adresse `.php` dans le code source, prêt et retour testés, `init.php` relancé après la suppression des anciens fichiers
+- **Apprentissage (une phrase, avec vos mots)** : c'est le routeur qui sépare le GET et le POST d'une même adresse, il n'y a plus besoin de tester `REQUEST_METHOD` dans la page.
+
+### Échange n° 5
+
+- **Partie / niveau** : Parties 4 et 5, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : les 9 tests `curl` et l'expérience de la base dans `public/` faits seule
+- **Prompt envoyé** : demande des commandes, puis des justifications du tableau et de la rédaction de l'expérience
+- **Réponse retenue (résumé)** : justification de chaque code (dont 409 pour un prêt déjà rendu et 404 pour `/index.php`), explication des 404 sur `src/`, `templates/` et `data/`
+- **Réponse rejetée ou modifiée, avec la raison** : je pensais que les fichiers étaient dans `public/` ; c'est l'inverse, ils sont en dehors, d'où le 404
+- **Vérification effectuée (documentation, test, relecture du code)** : codes obtenus avec `curl`, base téléchargée puis lue avec PDO, base remise dans `data/` et `git status` vérifié
+- **Apprentissage (une phrase, avec vos mots)** : un fichier placé dans `public/` est envoyé tel quel à n'importe qui, sans passer par le code.
+
+### Échange n° 6
+
+- **Partie / niveau** : Partie 6, défi A, niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : choix du défi A
+- **Prompt envoyé** : demande d'un brouillon pour générer les motifs à partir des routes
+- **Réponse retenue (résumé)** : fonction `motif_route()` avec `preg_replace('#\{[a-z_]+\}#', '(\d+)', ...)`, routes réécrites sous la forme `/equipements/{id}`
+- **Réponse rejetée ou modifiée, avec la raison** : aucune, chaque choix est justifié en section 7
+- **Vérification effectuée (documentation, test, relecture du code)** : motifs générés comparés à ceux écrits à la main, tests de la partie 4 refaits avec les mêmes codes
+- **Apprentissage (une phrase, avec vos mots)** : une petite fonction peut générer les regex, ce qui rend les routes lisibles et évite les oublis de `^` ou `$`.
 
 ## 6\. Erreurs et corrections
 
@@ -142,8 +179,9 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 | :---- | :---- | :---- | :---- |
-|  |  |  |  |
-
+| `Not Found` sur les liens du menu (layout) | Les liens pointaient encore vers `index.php`, `liste.php`, `formulaire.php`, qui n'existent pas dans `public/` et ne correspondent à aucune route | Tous les liens passent par `url()` (`url('/equipements')`, etc.) | Ne plus écrire aucune adresse `.php`, vérifier avec Ctrl+U |
+| Aucun message : la page 404 contenait deux `<html>` et un `<title>Document` (templates/erreur.php) | Le gabarit d'erreur contenait un document HTML complet, inséré dans le `<main>` du layout | Gabarit réduit au seul bloc d'alerte | Un gabarit ne contient que son morceau de page, le `<html>` est uniquement dans `layout.php` |
+| Aucun message, détecté en relecture : `erreur()` jamais exécutée (src/helpers.php, ligne 6) | Code écrit dans `chemin_courant()` après le `return`, et `http_response_code()` appelé avec deux arguments | `erreur()` écrite comme une fonction séparée, `http_response_code($code)` puis affichage du message | Tout ce qui suit un `return` n'est jamais exécuté |
 ---
 
 - **Défi choisi** : A, routes à paramètres nommés
@@ -165,45 +203,62 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1\. Définissez le point d'entrée unique et indiquez le problème de la séance 2 qu'il résout**
 
+Le point d'entrée unique est un seul fichier PHP (`public/index.php`) qui reçoit toutes les requêtes et décide quelle action exécuter. Il résout le problème de la séance 2, où chaque page PHP était accessible directement et devait répéter certains codes, comme la connexion à la base de données et les inclusions des gabarits.
+
 **2\. Pourquoi `public/` est-il le seul dossier exposé par le serveur ?**
+
+Parce qu'il contient uniquement les fichiers accessibles depuis le navigateur. Cela permet de protéger le code source, les fichiers de configuration et la base de données contre les accès directs.
 
 **3\. Que contient `$_SERVER['REQUEST_URI']` et comment isole-t-on le chemin ?**
 
+`$_SERVER['REQUEST_URI']` contient l'adresse demandée par le navigateur, avec le chemin et éventuellement les paramètres de requête. On utilise `parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)` pour récupérer uniquement le chemin, sans les paramètres.
+Exemple : `/equipements/3?q=cam` devient `/equipements/3`.
+
 **4\. Quelle différence entre une erreur 404 et une erreur 405 ?**
+
+- 404 : la page ou le chemin demandé n'existe pas.
+- 405 : le chemin existe, mais la méthode HTTP utilisée (GET ou POST, par exemple) n'est pas autorisée pour cette adresse.
 
 **5\. Quel est le rôle de `ob_start()` et `ob_get_clean()` dans la fonction `vue()` ?**
 
+- `ob_start()` démarre la mise en mémoire tampon pour capturer le contenu HTML généré par le gabarit.
+- `ob_get_clean()` récupère ce contenu HTML et vide la mémoire tampon.
+
 **6\. Deux défauts de l'organisation actuelle (fonctions globales, SQL dans les actions...)**
+
+1. Les fonctions globales peuvent provoquer des conflits de noms et rendre le code difficile à organiser et à maintenir.
+2. Le SQL directement dans les actions mélange la logique métier et l'accès aux données, ce qui rend le code plus difficile à tester et à modifier.
 
 ---
 
 ## 9\. Bilan
 
-- **Une notion maintenant claire** :  
-- **Une notion encore floue** :  
+- **Une notion maintenant claire** :  ob_start() et ob_get_clean() et le fait d'utiliser public 
+- **Une notion encore floue** :  Le fonctionnement complet de vue() 
 - **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :  
-- **Part du travail assistée par l'IA** (estimation en %) :  
-- **Trois limites de mon code actuel (pour la séance 4\)** : 1\. 2\. 3\.  
+- **Part du travail assistée par l'IA** (estimation en %) :  50%
+- **Trois limites de mon code actuel (pour la séance 4\)** : 1\.Les actions sont des fonctions globales. Il n'y a aucun regroupement, et il y a un risque de conflits de noms  2\.Le SQL est écrit au milieu des actions. Les requêtes sur les équipements et les prêts sont dispersées dans actions.php, au lieu d'être rangées au même endroit. 3\.La validation est mélangée au reste. action_enregistrer() lit $_POST, valide, enregistre et redirige, tout dans une seule longue fonction. 
 - **Question à poser en début de séance 4** :
+Quel est l'intérêt des classes et des objets par rapport à nos fonctions globales ? 
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 | :---- | :---- | :---- | :---- | :---- |
-| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☐ | ☐ |
-| Écrire une expression régulière simple | ☐ | ☐ | ☐ | ☐ |
-| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☐ | ☐ |
-| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☐ |
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☑ | ☐ |
+| Écrire une expression régulière simple | ☐ | ☐ | ☑ | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☑ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☑ | ☐ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☑ |
 
 ---
 
 ## 10\. Liste de contrôle avant rendu
 
-- [ ] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application  
-- [ ] Aucun fichier PHP hors de `public/index.php` n'est accessible directement  
-- [ ] Numéro ETU renseigné en tête de journal  
-- [ ] Journal placé dans `journal/seance-03/` du dépôt public  
-- [ ] Captures dans `journal/seance-03/captures/`  
-- [ ] Sources placées dans `seance-03/`, commits poussés  
+- [x] `php init.php` recrée la base et `php -S localhost:8000 -t public` démarre l'application  
+- [x] Aucun fichier PHP hors de `public/index.php` n'est accessible directement  
+- [x] Numéro ETU renseigné en tête de journal  
+- [x] Journal placé dans `journal/seance-03/` du dépôt public  
+- [x] Captures dans `journal/seance-03/captures/`  
+- [] Sources placées dans `seance-03/`, commits poussés  
 - [ ] Tag `seance-03` créé et poussé
