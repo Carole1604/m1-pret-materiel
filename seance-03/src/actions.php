@@ -1,8 +1,22 @@
 <?php
 function action_accueil(): void
 {
-    echo 'action_accueil';
+    $parEtat = connecter()
+        ->query('SELECT etat, COUNT(*) AS nb FROM equipements GROUP BY etat')
+        ->fetchAll(PDO::FETCH_KEY_PAIR);
+
+    $compteurs = ['Disponible' => 0, 'Prêté' => 0, 'En panne' => 0];
+    foreach ($parEtat as $etat => $nb) {
+        $compteurs[$etat] = (int) $nb;
+    }
+
+    vue('accueil', [
+        'compteurs' => $compteurs,
+        'total'     => array_sum($compteurs),
+    ], 'Accueil');
 }
+
+// --- Actions provisoires, migrées dans les étapes suivantes ---
 
 function action_liste(): void
 {

@@ -1,3 +1,4 @@
+<?php $chemin = chemin_courant(); ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -5,13 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= e($titre) ?> | Prêt de matériel</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="css/style.css" rel="stylesheet">
+    <link href="<?= url('/css/style.css') ?>" rel="stylesheet">
 </head>
 <body>
 <header>
   <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
     <div class="container">
-      <a class="navbar-brand" href="index.php">Prêt de matériel</a>
+      <a class="navbar-brand" href="<?= url('/') ?>">Prêt de matériel</a>
 
       <button class="navbar-toggler" type="button"
               data-bs-toggle="collapse"
@@ -25,13 +26,13 @@
       <div class="collapse navbar-collapse" id="menuNavigation">
         <ul class="navbar-nav ms-auto">
           <li class="nav-item">
-            <a class="nav-link <?= $pageActive === 'accueil' ? 'active' : '' ?>" href="index.php">Accueil</a>
+            <a class="nav-link <?= $chemin === 'accueil' ? 'active' : '' ?>" href="<?= url('/') ?>">Accueil</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link <?= $pageActive === 'liste' ? 'active' : '' ?>" href="liste.php">Équipements</a>
+            <a class="nav-link <?= $chemin === 'liste' ? 'active' : '' ?>" href="<?= url('/equipements') ?>">Équipements</a>
           </li>
           <li class="nav-item">
-            <a class="nav-link <?= $pageActive === 'formulaire' ? 'active' : '' ?>" href="formulaire.php">Nouveau prêt</a>
+            <a class="nav-link <?= $chemin === 'formulaire' ? 'active' : '' ?>" href="<?= url('/prets/nouveau') ?>">Nouveau prêt</a>
           </li>
         </ul>
       </div>

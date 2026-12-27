@@ -39,8 +39,8 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
-| 10min | 1 | Observation de la requête avec `public/index.php` et `php -S localhost:8000 -t public` sur `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` | Confusion entre chemin et URI, et sur la raison de l'absence de « Not Found » | Le chemin est l'URI sans la partie après `?` ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` | 
-|  | 2 |  |  |  |
+| 10 min | 1 | Observation de la requête avec `public/index.php` et `php -S localhost:8000 -t public` sur `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` | Confusion entre chemin et URI, et sur la raison de l'absence de « Not Found » | Le chemin est l'URI sans la partie après `?` ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` | 
+| 15 min | 2 | Table des routes avec motifs `(\d+)`, routeur `repartir()` (404/405), actions provisoires, `public/index.php` réduit au chargement et à l'appel du routeur | `erreur()` écrite dans `chemin_courant()` après le `return`, `http_response_code()` avec deux arguments | `erreur()` comme fonction séparée, `http_response_code($code)` puis `echo` du message |
 |  | 3 |  |  |  |
 |  | 4 |  |  |  |
 |  | 5 |  |  |  |
@@ -51,10 +51,15 @@ Comparaison avec l'état actuel : au début de la séance 3, les trois défauts 
 **Partie 1 : quelle différence de comportement entre `/equipements` et `/equipements/` avant et après `rtrim` ? Pourquoi `public/` est-il passé en racine du serveur plutôt que `seance-03/` ?**
 
 > Réponse :
+- Sans `rtrim`, le chemin de `/equipements/` reste `/equipements/`. Il ne correspond pas au motif `#^/equipements$#`, car `$` exige que le chemin se termine juste après « equipements ». Résultat : « Page introuvable » (404). Avec `rtrim`, la barre finale est retirée, les deux adresses donnent `/equipements` et affichent la même page. Le cas `/` est traité à part : `rtrim` le transformerait en chaîne vide, et l'accueil ne correspondrait plus à aucune route.
+- `public/` est la racine du serveur pour que seuls les fichiers de ce dossier soient accessibles depuis le navigateur. Le code (`src/`), les gabarits (`templates/`) et la base (`data/`) sont en dehors : on ne peut pas les appeler ni les télécharger directement, seul `index.php` est exécuté.
 
 **Partie 2 : que signifie l'opérateur `...` dans `$action(...)` ? Pourquoi distinguer 404 et 405 ? Quel est l'intérêt de convertir les paramètres en entiers à cet endroit ?**
 
 > Réponse :
+- `...` est l'opérateur de décomposition (*spread*). `$action(...$parametres)` passe chaque case du tableau comme un argument séparé : avec `[3]`, on appelle `action_detail(3)` et non `action_detail([3])`. Le même routeur fonctionne ainsi pour une action sans paramètre (tableau vide) comme pour une action avec un identifiant.
+- 404 signifie que l'adresse n'existe pas du tout. 405 signifie que l'adresse existe, mais pas avec cette méthode (par exemple un POST sur `/equipements`, qui n'accepte que GET). Distinguer les deux donne une information exacte au client et aide à trouver l'erreur : ce n'est pas l'adresse qui est fausse, mais la méthode.
+- `preg_match` renvoie les captures sous forme de texte (`'3'`). Les convertir avec `intval` dans le routeur garantit que chaque action reçoit un vrai entier, conforme à son type `int $id`. La conversion est écrite une seule fois pour toutes les routes, au lieu d'un `(int)` dans chaque page comme en séance 2.
 
 **Partie 3 : combien de fichiers PHP sont accessibles directement depuis le navigateur ? Que contenait chaque ancienne page que vous avez désormais écrit une seule fois ?**
 
