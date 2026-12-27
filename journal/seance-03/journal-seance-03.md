@@ -146,12 +146,18 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ---
 
-## 7\. Défi de niveau 3 (si réalisé)
-
-- **Défi choisi** (A, B, C ou D) :  
-- **Démarche suivie** :  
-- **Résultat** (captures dans `journal/seance-03/captures/`) :  
+- **Défi choisi** : A, routes à paramètres nommés
+- **Démarche suivie** :
+  - Les routes sont écrites sous forme lisible (`/equipements/{id}`) dans `src/routes.php`, sans expression régulière.
+  - Une fonction `motif_route()` dans `src/router.php` construit le motif : `preg_replace` remplace chaque `{nom}` par `(\d+)`, puis on ajoute `#^` et `$#`.
+  - Les accolades sont échappées (`\{ \}`) dans la regex, car `{}` y signifie une répétition.
+  - Seules deux lignes de `repartir()` ont changé : la 404, la 405, l'`intval` et l'opérateur `...` sont conservés.
+  - Vérification : les motifs générés sont identiques à ceux écrits à la main, et les tests de la partie 4 donnent les mêmes codes.
+- **Résultat** : la table des routes se lit comme la liste des adresses de l'application. Ajouter une route ne demande plus d'écrire de regex, donc il n'y a plus de risque d'oublier `^` ou `$`.
 - **Limites constatées** :
+  - Tous les paramètres sont des nombres (`\d+`) : une route comme `/categories/{nom}` avec du texte ne fonctionnerait pas sans modifier `motif_route()`.
+  - Le nom entre accolades (`id`) n'est pas utilisé : les paramètres sont passés à l'action dans l'ordre, pas par leur nom.
+  - Le motif est reconstruit à chaque route et à chaque requête. Ce n'est pas gênant pour 6 routes, mais un vrai framework le mettrait en cache.
 
 ---
 
