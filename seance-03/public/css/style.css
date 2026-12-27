@@ -1,0 +1,31 @@
+
+:root {
+    --bs-primary: #222E76;
+    --bs-primary-rgb: 34, 46, 118;
+
+    --bs-success: #76B729;
+    --bs-success-rgb: 118, 183, 41;
+
+    --bs-link-color: #222E76;
+    --bs-link-hover-color: #76B729;
+}
+
+body {
+    background-color: #f8f9fa;
+}
+
+main {
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+
+.btn-primary {
+    --bs-btn-bg: #222E76;
+    --bs-btn-border-color: #222E76;
+    --bs-btn-hover-bg: #1a225b;
+    --bs-btn-hover-border-color: #1a225b;
+}
+
+.badge.text-bg-success {
+    background-color: #76B729 !important;
+}
