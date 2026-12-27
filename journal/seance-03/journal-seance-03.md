@@ -19,13 +19,19 @@ Auto-évaluation de départ : cochez le niveau perçu, de 1 (jamais fait) à 4 (
 
 | Compétence | 1 | 2 | 3 | 4 |
 | :---- | :---- | :---- | :---- | :---- |
-| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☐ | ☐ |
-| Écrire une expression régulière simple | ☐ | ☐ | ☐ | ☐ |
-| Organiser du code en plusieurs fichiers | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les fonctions de mise en tampon (`ob_start`) | ☐ | ☐ | ☐ | ☐ |
-| Notions de sécurité d'un serveur web | ☐ | ☐ | ☐ | ☐ |
+| Lire une requête HTTP (méthode, chemin) | ☐ | ☐ | ☑ | ☐ |
+| Écrire une expression régulière simple | ☐ | ☑ | ☐ | ☐ |
+| Organiser du code en plusieurs fichiers | ☐ | ☑ | ☐ | ☐ |
+| Utiliser les fonctions de mise en tampon (`ob_start`) | ☑ | ☐ | ☐ | ☐ |
+| Notions de sécurité d'un serveur web | ☐ | ☐ | ☑ | ☐ |
 
 Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez repérés à la fin du TP précédent.
+
+1. Le bloc `match` qui définit les couleurs des états est recopié dans `liste.php`, `detail.php` et `index.php`.
+2. Les requêtes SQL sont écrites au début de chaque page, mélangées avec le HTML.
+3. La liste des états est écrite à deux endroits (`$compteurs` dans `index.php` et le `CHECK` de `schema.sql`).
+
+Comparaison avec l'état actuel : au début de la séance 3, les trois défauts sont toujours présents, car `seance-03/` est une copie de `seance-02/`. 
 
 ---
 
@@ -33,7 +39,7 @@ Notez aussi, en trois lignes, les trois défauts de la séance 2 que vous avez r
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
-|  | 1 |  |  |  |
+| 10min | 1 | Observation de la requête avec `public/index.php` et `php -S localhost:8000 -t public` sur `/`, `/equipements`, `/equipements/3?q=cam`, `/n-importe-quoi` | Confusion entre chemin et URI, et sur la raison de l'absence de « Not Found » | Le chemin est l'URI sans la partie après `?` ; avec `-t public`, toute adresse inexistante est envoyée à `index.php` | 
 |  | 2 |  |  |  |
 |  | 3 |  |  |  |
 |  | 4 |  |  |  |
