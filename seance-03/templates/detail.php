@@ -35,6 +35,9 @@
                         <span class="text-muted">(rendu le <?= date('d/m/Y', strtotime($pret['date_retour_effective'])) ?>)</span>
                     <?php else: ?>
                         <span class="badge text-bg-warning">En cours</span>
+                        <form method="post" action="<?= url('/prets/' . (int) $pret['id'] . '/retour') ?>" class="d-inline ms-2">
+                            <button type="submit" class="btn btn-sm btn-outline-success">Enregistrer le retour</button>
+                        </form>
                     <?php endif; ?>
                 </li>
             <?php endforeach; ?>

@@ -152,3 +152,36 @@ function action_enregistrer(): void
 
     rediriger('/equipements/' . $valeurs['equipement']);
 }
+
+function action_retour(int $id): void
+{
+    $pdo = connecter();
+
+    $stmt = $pdo->prepare('SELECT * FROM prets WHERE id = :id');
+    $stmt->execute(['id' => $id]);
+    $pret = $stmt->fetch();
+
+    if ($pret === false) {
+        erreur(404, 'Prêt introuvable.');
+    }
+    if ($pret['date_retour_effective'] !== null) {
+        erreur(409, 'Ce prêt a déjà été rendu.');
+    }
+
+    try {
+        $pdo->beginTransaction();
+
+        $stmt = $pdo->prepare('UPDATE prets SET date_retour_effective = :date WHERE id = :id');
+        $stmt->execute(['date' => date('Y-m-d'), 'id' => $id]);
+
+        $stmt = $pdo->prepare("UPDATE equipements SET etat = 'Disponible' WHERE id = :id");
+        $stmt->execute(['id' => $pret['equipement_id']]);
+
+        $pdo->commit();
+    } catch (PDOException $ex) {
+        $pdo->rollBack();
+        throw $ex;
+    }
+
+    rediriger('/equipements/' . (int) $pret['equipement_id']);
+}
