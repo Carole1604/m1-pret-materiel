@@ -8,7 +8,7 @@
 | **Durée réelle** | 2h15min |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel  |
 | **Chemin de ce journal** | `journal/seance-03/journal-seance-03.md` |
-| **Dernier commit** |  |
+| **Dernier commit** | f364447 |
 | **Système et version de PHP** | Linux Mint 22.1, PHP 8.3.6 |
 
 ---
@@ -184,6 +184,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | Aucun message, détecté en relecture : `erreur()` jamais exécutée (src/helpers.php, ligne 6) | Code écrit dans `chemin_courant()` après le `return`, et `http_response_code()` appelé avec deux arguments | `erreur()` écrite comme une fonction séparée, `http_response_code($code)` puis affichage du message | Tout ce qui suit un `return` n'est jamais exécuté |
 ---
 
+## 7\. Défi de niveau 3 (si réalisé)
+
 - **Défi choisi** : A, routes à paramètres nommés
 - **Démarche suivie** :
   - Les routes sont écrites sous forme lisible (`/equipements/{id}`) dans `src/routes.php`, sans expression régulière.
@@ -196,6 +198,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
   - Tous les paramètres sont des nombres (`\d+`) : une route comme `/categories/{nom}` avec du texte ne fonctionnerait pas sans modifier `motif_route()`.
   - Le nom entre accolades (`id`) n'est pas utilisé : les paramètres sont passés à l'action dans l'ordre, pas par leur nom.
   - Le motif est reconstruit à chaque route et à chaque requête. Ce n'est pas gênant pour 6 routes, mais un vrai framework le mettrait en cache.
+  ![Page 404 dans la mise en page](captures/404.png)
+  ![Fiche équipement avec le bouton de retour](captures/equipement2.png)
 
 ---
 
@@ -260,5 +264,5 @@ Quel est l'intérêt des classes et des objets par rapport à nos fonctions glob
 - [x] Numéro ETU renseigné en tête de journal  
 - [x] Journal placé dans `journal/seance-03/` du dépôt public  
 - [x] Captures dans `journal/seance-03/captures/`  
-- [] Sources placées dans `seance-03/`, commits poussés  
-- [ ] Tag `seance-03` créé et poussé
+- [x] Sources placées dans `seance-03/`, commits poussés  
+- [x] Tag `seance-03` créé et poussé
