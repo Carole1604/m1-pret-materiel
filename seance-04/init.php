@@ -1,6 +1,6 @@
 <?php
 require __DIR__ . '/config/config.php';
-require __DIR__ . '/app/Core/Database.php';
+require __DIR__ . '/app/autoload.php';
 
 use App\Core\Database;
 
