@@ -50,7 +50,7 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 
 **Partie 1 : que signifie `static` devant une méthode ? Pourquoi la connexion est-elle conservée dans une propriété statique ? Quelle différence entre `self::` et `$this->` ?**
 
-> Réponse :
+> Réponse : static devant une méthode : on l'appelle sur la classe (Equipement::trouver(3)), sans créer d'objet avec new. La connexion est conservée dans une propriété statique car elle appartient à la classe, donc elle est partagée par tous les appels pendant la requête. La connexion n'est ouverte qu'une fois, comme le static de connecter() en séance 3. self:: et $this-> : self:: désigne la classe (propriétés et méthodes static). $this-> désigne l'objet en cours, et n'existe que dans une méthode non statique. 
 
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
