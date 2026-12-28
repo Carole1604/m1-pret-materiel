@@ -144,10 +144,21 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7\. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :  
-- **Démarche suivie** :  
-- **Résultat** (captures dans `journal/seance-04/captures/`) :  
+- **Défi choisi** : B, prêts en retard
+- **Démarche suivie** :
+  - **Modèle** : `Pret::enRetard()` contient toute la règle « en retard » : prêt non rendu (`date_retour_effective IS NULL`) et date de retour prévue strictement avant aujourd'hui. Un prêt dont le retour est prévu aujourd'hui n'est pas encore en retard.
+  - **Jointure** `JOIN equipements` : la page affiche la référence et la désignation, qu'on récupère en une seule requête au lieu d'un `Equipement::trouver()` par prêt.
+  - **Nombre de jours calculé en SQL** avec `julianday()` : le modèle renvoie des données prêtes à afficher, la vue n'a aucun calcul à faire.
+  - **Paramètre `$aujourdhui`** (par défaut la date du jour) : l'application utilise la vraie date, et les tests fixent la date au 28/12/2026. Sans ce paramètre, le résultat des tests changerait chaque jour.
+  - **Contrôleur** : `PretController::retards()` tient en une ligne : appeler le modèle, choisir la vue.
+  - **Route** `GET /prets/retards` : c'est une lecture, donc GET. Elle n'entre pas en conflit avec `/prets/{id}/retour`, car `{id}` n'accepte que des chiffres.
+  - **Vue** `retards.php` : tableau avec l'e-mail pour pouvoir relancer l'emprunteur, retard en rouge, lien vers la fiche, et message « Aucun prêt en retard » si la liste est vide. Lien « Retards » ajouté dans le menu.
+  - **Tests** : 4 vérifications (prêt trouvé, 8 jours calculés, pas de retard le jour même, plus de retard après le retour).
+- **Résultat** : `/prets/retards` affiche le prêt de Hery avec 8 jours de retard ; après « Enregistrer le retour », la page affiche « Aucun prêt en retard ». L'audit `grep` ne montre toujours aucune dépendance interdite.
 - **Limites constatées** :
+  - `julianday()` est propre à SQLite : en passant à PostgreSQL (séance 7), il faudra réécrire ce calcul.
+  - Le nombre de jours est calculé au moment de l'affichage, aucun historique des retards n'est conservé.
+  - Il n'y a pas de relance automatique : il faut ouvrir la page pour voir les retards.
 
 ---
 

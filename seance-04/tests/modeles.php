@@ -59,6 +59,11 @@ Pret::enregistrer($valide);
 verifier(Equipement::trouver(3)['etat'] === 'Prêté', "enregistrer() passe l'équipement à « Prêté »");
 verifier(count(Pret::deEquipement(3)) === 1, "enregistrer() ajoute le prêt dans l'historique");
 
+// --- Pret::enRetard (prêt n° 3 de Hery : retour prévu le 2026-12-20, non rendu) ---
+$retards = Pret::enRetard('2026-12-28');
+verifier(count($retards) === 1 && $retards[0]['emprunteur'] === 'Hery', 'enRetard() trouve le prêt de Hery au 28/12/2026');
+verifier($retards[0]['jours_retard'] === 8, 'enRetard() calcule 8 jours de retard');
+verifier(Pret::enRetard('2026-12-20') === [], "enRetard() ne compte pas un prêt dont le retour est prévu aujourd'hui");
 
 // --- Pret::rendre (prêt n° 3 : Hery, sur l'équipement n° 2) ---
 verifier(Pret::rendre(3) === true, 'rendre() accepte un prêt en cours');
@@ -66,6 +71,7 @@ verifier(Equipement::trouver(2)['etat'] === 'Disponible', "rendre() remet l'équ
 verifier(Pret::trouver(3)['date_retour_effective'] !== null, 'rendre() renseigne la date de retour effective');
 verifier(Pret::rendre(3) === false, 'rendre() refuse un prêt déjà rendu');
 
+verifier(Pret::enRetard('2026-12-28') === [], 'enRetard() ne compte plus un prêt rendu');
 
 // Nettoyage et code de sortie
 unlink(DB_FILE);

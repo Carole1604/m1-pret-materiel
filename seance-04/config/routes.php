@@ -8,6 +8,7 @@ return [
     ['GET',  '/equipements',       [EquipementController::class, 'liste']],
     ['GET',  '/equipements/{id}',  [EquipementController::class, 'detail']],
     ['GET',  '/prets/nouveau',     [PretController::class, 'formulaire']],
+    ['GET',  '/prets/retards',     [PretController::class, 'retards']],
     ['POST', '/prets/nouveau',     [PretController::class, 'enregistrer']],
     ['POST', '/prets/{id}/retour', [PretController::class, 'retour']],
 ];
