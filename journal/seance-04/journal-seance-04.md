@@ -5,8 +5,8 @@
 | **Numéro ETU** | ETU003186 |
 | **Nom et prénom** | RANDRIANARISOA Tsirofotia Carole Michella |
 | **Date** | 28/12/2026 |
-| **Durée réelle** |  |
-| **Dépôt public** |  |
+| **Durée réelle** | 2h30 |
+| **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-04/journal-seance-04.md` |
 | **Dernier commit** |  |
 | **Système et version de PHP** | Linux Mint 22.1 et PHP 8.3.6 |
@@ -44,7 +44,7 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 | 40 min | 3 | Classes `Request`, `Controller` (vue, rediriger, erreur), `Router` (avec les routes `{id}` du défi A de la séance 3), table des routes au format `[Classe::class, 'méthode']`, contrôleurs `Accueil`, `Equipement`, `Pret`, modèle `Pret` (`trouver`, `deEquipement`, `valider`, `enregistrer`, `rendre`), suppression de `src/` et `templates/` | Le layout appelait `chemin_courant()`, qui n'existe plus ; classes globales `PDO` et `PDOException` introuvables dans un espace de noms | `$chemin` fourni par `Controller::vue()` ; `use PDO;` et `use PDOException;` |
 | 20 min | 4 | Script `tests/modeles.php` : base temporaire créée avec `schema.sql`, fonction `verifier()`, 14 vérifications sur `Equipement` et `Pret`, suppression de la base temporaire, code de sortie 1 en cas d'échec | `const DB_FILE` dans `config.php` empêchait de définir une base temporaire avant d'inclure la configuration | `define()` dans un `if (!defined('DB_FILE'))` |
 | 20 min | 5 | Règle des 14 jours dans `Pret::valider()` (constante `DUREE_MAX_JOURS`), 2 vérifications ajoutées, audit des dépendances avec `grep` | Test des 14 jours en échec car placé après `enregistrer()` ; la 3ᵉ commande `grep` ne pouvait rien détecter | Tests de `valider()` regroupés avant `enregistrer()` ; commande `grep` entre apostrophes |
-|  | 6 |  |  |  |
+| 20 min | 6 | Défi B : `Pret::enRetard()` (jointure, `julianday()`, paramètre `$aujourdhui`), `PretController::retards()`, route `GET /prets/retards`, vue `retards.php`, lien « Retards » dans le menu, 4 vérifications | Tests en double dans `tests/modeles.php` | Suppression du bloc dupliqué |
 
 ### Questions posées par le TP
 
@@ -76,13 +76,14 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
 > Réponse : La règle des 14 jours n'a demandé de modifier qu'un seul fichier de l'application, `app/Models/Pret.php` (une constante et un bloc dans `valider()`), plus `tests/modeles.php` pour la tester. En séance 2, il aurait aussi fallu modifier un seul fichier, `formulaire.php`, mais la règle aurait été mélangée au SQL, à la lecture de `$_POST` et au HTML, sans possibilité de la tester sans navigateur. Avec le MVC, on sait exactement où se trouvent les règles de gestion, et on peut vérifier automatiquement qu'elles fonctionnent.
+
 ---
 
 ## 3\. Résultats de `php tests/modeles.php` et audit des dépendances (partie 5\)
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 | :---- | :---- | :---- |
-| Nombre de vérifications écrites et nombre réussies | 16 vérifications écrites (14 + 2 pour la règle des 14 jours), 16 réussies, code de sortie 0. Avec une erreur volontaire : 1 échec et code de sortie 1 | Oui : au moins 8 demandées, la vraie base n'est pas modifiée |
+| Nombre de vérifications écrites et nombre réussies | 16 vérifications écrites (14 + 2 pour la règle des 14 jours), 20 vérifications écrites (14 + 2 pour la règle des 14 jours + 4 pour le défi B), 20 réussies | Oui : au moins 8 demandées, la vraie base n'est pas modifiée |
 | `grep -rn "Database" app/Controllers app/Views` | Aucune ligne | Oui : contrôleurs et vues n'accèdent pas à la base |
 | `grep -rnE "echo\|<html\|<div" app/Models` | Aucune ligne | Oui : les modèles ne produisent pas de HTML |
 | `grep -rnE "\$_GET\|\$_POST" app/Models app/Views` | Aucune ligne, mais la commande ne trouve rien non plus dans `Request.php`, qui contient pourtant `$_GET` : entre guillemets doubles, `\$` devient `$` (fin de ligne en regex). Commande corrigée : `grep -rnE '\$_(GET\|POST)' app/Models app/Views`, qui détecte bien `Request.php` et n'affiche rien pour les modèles et les vues | Oui, avec la commande corrigée : seule `Request` lit la requête |
@@ -96,6 +97,8 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 - **Même modification dans la séance 2 : fichiers concernés** : `seance-02/formulaire.php`, le seul fichier qui contenait la validation. Le nombre de fichiers aurait donc été le même, mais la règle aurait été ajoutée au milieu d'un fichier de près de 200 lignes qui mélange la lecture de `$_POST`, le SQL, la transaction, la redirection et le HTML. Elle n'aurait pas pu être testée sans navigateur, et toute autre page qui crée un prêt aurait dû recopier la règle.
 - **Conclusion sur la séparation des responsabilités** : la règle se trouve à l'endroit où l'on s'attend à la trouver (le modèle `Pret`), elle s'applique partout où un prêt est validé, elle est vérifiée par un test automatique, et la modification n'a touché ni le contrôleur ni la vue. Le gain n'est pas le nombre de fichiers, mais la certitude de l'endroit à modifier et la possibilité de le tester.
 
+![Refus d'un prêt de plus de 14 jours](captures/regle-14-jours.png)
+
 ---
 
 ## 5\. Journal IA
@@ -104,25 +107,73 @@ Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » e
 
 ### Échange n° 1
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Mise en place et partie 1 (Database, Equipement), niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : arborescence créée, trous de `Database` et de l'extrait `Equipement` complétés (`Models`, `static`, `fetch` justes), méthode de `Database` nommée `get()`
+- **Prompt envoyé** : vérification, puis demande de la version complète de `Equipement`
+- **Réponse retenue (résumé)** : méthode renommée `connexion()` (nom attendu par le modèle), `init.php` adapté au déplacement de `config.php`, 4 méthodes (`tous`, `disponibles`, `estDisponible`, `decompte`) écrites en déplaçant les requêtes de `actions.php`. Usage au-delà du niveau 1 (méthodes fournies), je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : appels en ligne de commande (`trouver(1)`, `trouver(999)`, `decompte()`, `estDisponible()`, `tous()`) avec les résultats attendus
+- **Apprentissage (une phrase, avec vos mots)** : une méthode `static` s'appelle sur la classe, et la connexion gardée dans une propriété statique n'est ouverte qu'une fois.
 
 ### Échange n° 2
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Partie 2 (chargeur automatique), niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : `autoload.php` et `index.php` recopiés, trous en partie remplis
+- **Prompt envoyé** : demande des fichiers manquants avec des chemins précis
+- **Réponse retenue (résumé)** : espace en trop dans le préfixe `' App\\'`, `app/helpers.php` (`e`, `classe_etat`, `url`), `new Request()`, `init.php` avec le chargeur, script `essai.php`
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : tests faits seule : ordre de chargement affiché (`Equipement` puis `Database`), message exact avec un fichier mal nommé, `essai.php` supprimé ensuite
+- **Apprentissage (une phrase, avec vos mots)** : PHP appelle le chargeur à la première utilisation d'une classe, et le nom du fichier doit correspondre exactement au nom de la classe.
 
-*(Dupliquez le bloc autant de fois que nécessaire.)*
+### Échange n° 3
+
+- **Partie / niveau** : Partie 3, Request, Controller, Router et AccueilController, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : aucun essai écrit sur ces classes
+- **Prompt envoyé** : demande du code des classes de base et du premier contrôleur
+- **Réponse retenue (résumé)** : `Request` (méthode, chemin, `get`, `post` nettoyés), `Controller` (vue, rediriger, `erreur` publique), `Router` en classe avec les routes `{id}` du défi A de la séance 3, routes au format `[Classe::class, 'méthode']`, `AccueilController`. Usage limite pour le niveau 2 (classes fournies), je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune ; j'ai supprimé l'appel à `chemin_courant()` dans le layout
+- **Vérification effectuée (documentation, test, relecture du code)** : accueil affiché, 404 sur `/equipements/abc` et `/index.php`, 405 sur `POST /equipements`
+- **Apprentissage (une phrase, avec vos mots)** : un contrôleur hérite de `Controller` avec `extends`, et le routeur crée le contrôleur à partir du nom de sa classe.
+
+### Échange n° 4
+
+- **Partie / niveau** : Partie 3, EquipementController, modèle Pret, PretController et nettoyage, niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : aucun essai écrit
+- **Prompt envoyé** : demande des versions finales
+- **Réponse retenue (résumé)** : contrôleurs courts (lire la requête, appeler le modèle, choisir la vue), `Pret::valider()` qui renvoie les erreurs, `enregistrer()` et `rendre()` en transaction, 409 décidé par le contrôleur, suppression de `src/` et `templates/`. Usage limite pour le niveau 2, je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : parcours complet dans le navigateur (liste, recherche, fiche, prêt, retour) et mêmes codes HTTP qu'en séance 3 avec `curl`
+- **Apprentissage (une phrase, avec vos mots)** : le modèle dit seulement si une opération est possible, c'est le contrôleur qui traduit ce résultat en code HTTP.
+
+### Échange n° 5
+
+- **Partie / niveau** : Partie 4 (tests des modèles), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : aucun essai écrit
+- **Prompt envoyé** : demande du script de tests
+- **Réponse retenue (résumé)** : `DB_FILE` défini avec `define()` dans un `if (!defined(...))` pour pouvoir utiliser une base temporaire, fonction `verifier()`, 14 vérifications, code de sortie 1 en cas d'échec
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : tous les tests réussis avec un code de sortie 0, puis une erreur volontaire (`=== 5`) qui donne un échec et un code de sortie 1, application toujours fonctionnelle
+- **Apprentissage (une phrase, avec vos mots)** : un test doit utiliser sa propre base, et il faut vérifier qu'il sait échouer.
+
+### Échange n° 6
+
+- **Partie / niveau** : Partie 5 (règle des 14 jours et audit), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : règle et tests ajoutés, 1 test en échec
+- **Prompt envoyé** : demande de vérification du test en échec, puis de l'audit `grep`
+- **Réponse retenue (résumé)** : le test des 14 jours était placé après `enregistrer()`, qui avait déjà emprunté l'équipement ; la 3ᵉ commande `grep` du TP ne pouvait rien détecter (`\$` devient `$` entre guillemets doubles), corrigée avec des apostrophes
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : tests réussis après déplacement, commande `grep` corrigée testée sur `Request.php`, qui contient bien `$_GET`
+- **Apprentissage (une phrase, avec vos mots)** : l'ordre des tests compte quand ils partagent la même base, et un contrôle qui ne peut jamais échouer ne prouve rien.
+
+### Échange n° 7
+
+- **Partie / niveau** : Partie 6, défi B (prêts en retard), niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : choix du défi B
+- **Prompt envoyé** : demande d'un brouillon
+- **Réponse retenue (résumé)** : `Pret::enRetard()` avec jointure et `julianday()`, paramètre `$aujourdhui` pour les tests, `PretController::retards()`, route `GET /prets/retards`, vue `retards.php`, lien dans le menu, 4 vérifications
+- **Réponse rejetée ou modifiée, avec la raison** : aucune, chaque choix est justifié en section 7
+- **Vérification effectuée (documentation, test, relecture du code)** : page affichant Hery avec 8 jours de retard, puis « Aucun prêt en retard » après le retour, 405 sur `POST /prets/retards`, audit `grep` vide
+- **Apprentissage (une phrase, avec vos mots)** : passer la date en paramètre rend une règle qui dépend du jour testable.
 
 ---
 
@@ -136,7 +187,6 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | `PHP Fatal error: Uncaught Error: Failed opening required '.../seance-04/src/config.php'` (init.php, ligne 2) | `config.php` déplacé dans `config/`, mais `init.php` le cherchait encore dans `src/` | `require __DIR__ . '/config/config.php'` | Après un déplacement de fichier, chercher tous ses `require` |
 | Aucun message prévisible : le chargeur ne chargeait aucune classe (app/autoload.php, ligne 3) | Espace au début du préfixe `' App\\'`, donc `str_starts_with` renvoyait toujours `false` | `'App\\'` sans espace | Se méfier des espaces invisibles dans les chaînes |
 | Risque de `Warning: Constant DB_FILE already defined` (config/config.php, ligne 3) | `DB_FILE` était défini avec `const`, impossible à rendre conditionnel, alors que le test doit le définir avant | `if (!defined('DB_FILE')) { define(...); }` | Prévoir dès le départ ce qu'un test doit pouvoir remplacer |
-| `ÉCHEC  valider() accepte un prêt de 14 jours exactement` (tests/modeles.php, ligne 55) | Le test était placé après `Pret::enregistrer($valide)`, qui avait déjà emprunté l'équipement n° 3 : `valider()` refusait l'équipement, pas la durée | Tests de la règle des 14 jours déplacés avec les autres tests de `valider()`, avant `enregistrer()` | Les tests partagent la même base : tester les règles avant les opérations qui modifient les données |
 | `ÉCHEC  valider() accepte un prêt de 14 jours exactement` (tests/modeles.php, ligne 55) | Le test était placé après `Pret::enregistrer($valide)`, qui avait déjà emprunté l'équipement n° 3 : `valider()` refusait l'équipement, pas la durée | Tests de la règle déplacés avec les autres tests de `valider()`, avant `enregistrer()` | Tester les règles avant les opérations qui modifient la base partagée |
 | Aucun message : `grep -rnE "\$_GET\|\$_POST"` n'affiche rien, même sur `Request.php` | Entre guillemets doubles, `\$` devient `$`, qui signifie « fin de ligne » en expression régulière | `grep -rnE '\$_(GET\|POST)'` entre apostrophes | Vérifier qu'un contrôle sait détecter un cas connu avant de faire confiance à un résultat vide |
 
@@ -154,57 +204,79 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
   - **Route** `GET /prets/retards` : c'est une lecture, donc GET. Elle n'entre pas en conflit avec `/prets/{id}/retour`, car `{id}` n'accepte que des chiffres.
   - **Vue** `retards.php` : tableau avec l'e-mail pour pouvoir relancer l'emprunteur, retard en rouge, lien vers la fiche, et message « Aucun prêt en retard » si la liste est vide. Lien « Retards » ajouté dans le menu.
   - **Tests** : 4 vérifications (prêt trouvé, 8 jours calculés, pas de retard le jour même, plus de retard après le retour).
-- **Résultat** : `/prets/retards` affiche le prêt de Hery avec 8 jours de retard ; après « Enregistrer le retour », la page affiche « Aucun prêt en retard ». L'audit `grep` ne montre toujours aucune dépendance interdite.
+- **Résultat** : `/prets/retards` affiche le prêt de Hery avec 8 jours de retard ; après « Enregistrer le retour », la page affiche « Aucun prêt en retard ». L'audit `grep` ne montre toujours aucune dépendance interdite.   ![Page des prêts en retard](captures/retards.png) 
 - **Limites constatées** :
   - `julianday()` est propre à SQLite : en passant à PostgreSQL (séance 7), il faudra réécrire ce calcul.
   - Le nombre de jours est calculé au moment de l'affichage, aucun historique des retards n'est conservé.
   - Il n'y a pas de relance automatique : il faut ouvrir la page pour voir les retards.
 
+
+
 ---
 
 ## 8\. Auto-évaluation finale (sans IA, de mémoire)
 
-**1\. Rôle du modèle, de la vue et du contrôleur, en une phrase chacun**
+**1\. Décrivez le rôle du modèle, de la vue et du contrôleur, avec une phrase chacun**
 
-**2\. Deux règles de dépendance entre modèle, vue et contrôleur**
+- Modèle (Model) : gère les données et les traitements liés aux données.
+- Vue (View) : affiche les informations à l'utilisateur et présente l'interface.
+- Contrôleur (Controller) : reçoit les demandes de l'utilisateur, appelle le modèle et choisit la vue à afficher.
 
-**3\. Rôle du chargeur automatique et association d'une classe à un fichier**
+**2\. Citez deux règles de dépendance entre ces trois éléments**
+
+1. La vue ne doit pas accéder directement au modèle : elle reçoit les données préparées par le contrôleur.
+2. Le modèle ne doit pas dépendre de la vue : il doit fonctionner indépendamment de l'interface graphique.
+
+**3\. Quel est le rôle du chargeur automatique et comment associe-t-il une classe à un fichier ?**
+
+Le chargeur automatique (*autoloader*) permet de charger automatiquement une classe lorsqu'elle est utilisée, sans devoir faire un `require` ou `include` manuellement à chaque fois. L'association se fait généralement grâce au nom de la classe et au nom du fichier correspondant.
 
 **4\. Pourquoi tester un modèle sans passer par le navigateur ?**
 
-**5\. Différence entre une méthode `static` et une méthode d'instance, avec un exemple de chaque dans l'application**
+Pour vérifier que les traitements et les données fonctionnent correctement, indépendamment de l'interface utilisateur. Cela permet de détecter plus facilement les erreurs dans le modèle.
 
-**6\. Deux limites de ce MVC fait maison**
+**5\. Quelle différence entre une méthode `static` et une méthode d'instance ? Où l'application en utilise-t-elle chacune ?**
+
+- Méthode `static` : appartient à la classe et s'appelle sans créer d'objet. Exemple : `Materiel::findAll()`.
+- Méthode d'instance : appartient à un objet et nécessite de créer une instance de la classe. 
+
+**6\. Citez deux limites de ce MVC fait maison**
+
+1. Il faut développer soi-même plusieurs fonctionnalités déjà disponibles dans les frameworks MVC.
+2. Il peut devenir difficile à maintenir et à faire évoluer lorsque l'application devient grande.
 
 ---
 
 ## 9\. Bilan
 
-- **Une notion maintenant claire** :  
-- **Une notion encore floue** :  
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :  
-- **Part du travail assistée par l'IA** (estimation en %) :  
-- **Trois éléments de code écrits à la main qu'une bibliothèque pourrait fournir (pour la séance 5\)** : 1\. 2\. 3\.  
-- **Question à poser en début de séance 5** :
+- **Une notion maintenant claire** : le rôle de chaque partie du MVC (le modèle pour les données et les règles, la vue pour l'affichage, le contrôleur pour coordonner), et le fait que la validation appartient au modèle.
+- **Une notion encore floue** : le chargeur automatique et les espaces de noms : comment `App\Models\Pret` devient le chemin `app/Models/Pret.php`, et pourquoi il faut `\PDO` ou `use PDO;` dans une classe.
+- **Une ligne de code que je ne saurais pas expliquer** 
+- **Part du travail assistée par l'IA** (estimation en %) : 50 %
+- **Trois éléments de code écrits à la main qu'une bibliothèque pourrait fournir (pour la séance 5)** :
+  1. Le routeur (`App\Core\Router`) : table des routes, paramètres `{id}`, réponses 404 et 405.
+  2. La lecture de la requête (`App\Core\Request`) : méthode, chemin, paramètres GET et POST nettoyés.
+  3. Le rendu des vues (`Controller::vue()`) avec `extract`, `ob_start` et la mise en page, ainsi que le chargeur automatique (`app/autoload.php`), que Composer peut générer.
+- **Question à poser en début de séance 5** : Composer peut-il remplacer notre chargeur automatique, et quelle bibliothèque utiliser pour le routeur au lieu de l'écrire nous-mêmes ? 
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 | :---- | :---- | :---- | :---- | :---- |
-| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☐ | ☐ |
-| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☐ | ☐ |
-| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☐ | ☐ |
-| Écrire un test automatisé simple | ☐ | ☐ | ☐ | ☐ |
-| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☐ | ☐ |
+| Écrire une classe PHP (méthodes, propriétés, `static`) | ☐ | ☐ | ☑ | ☐ |
+| Utiliser les espaces de noms et le chargement automatique | ☐ | ☐ | ☐ | ☑ |
+| Séparer modèle, vue et contrôleur | ☐ | ☐ | ☐ | ☑ |
+| Écrire un test automatisé simple | ☐ | ☐ | ☑ | ☐ |
+| Expliquer une règle de dépendance entre couches | ☐ | ☐ | ☑ | ☐ |
 
 ---
 
 ## 10\. Liste de contrôle avant rendu
 
-- [ ] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent  
-- [ ] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles  
-- [ ] Numéro ETU renseigné en tête de journal  
-- [ ] Journal placé dans `journal/seance-04/` du dépôt public  
-- [ ] Captures dans `journal/seance-04/captures/`  
-- [ ] Sources placées dans `seance-04/`, commits poussés  
-- [ ] Tag `seance-04` créé et poussé
+- [x] `php init.php`, `php tests/modeles.php` et `php -S localhost:8000 -t public` fonctionnent  
+- [x] Aucune requête SQL dans les contrôleurs et les vues, aucun HTML dans les modèles  
+- [x] Numéro ETU renseigné en tête de journal  
+- [x] Journal placé dans `journal/seance-04/` du dépôt public  
+- [x] Captures dans `journal/seance-04/captures/`  
+- [x] Sources placées dans `seance-04/`, commits poussés  
+- [x] Tag `seance-04` créé et poussé

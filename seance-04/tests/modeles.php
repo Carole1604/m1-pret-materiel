@@ -42,18 +42,13 @@ verifier(Equipement::trouver(1)['reference'] === 'VP-001', 'trouver(1) renvoie V
 verifier(Equipement::trouver(999) === false, 'trouver(999) renvoie false');
 verifier(count(Equipement::disponibles()) === 2, 'disponibles() renvoie les 2 équipements disponibles');
 
-// --- Pret::valider ---
-verifier(Pret::valider($valide) === [], 'valider() accepte un prêt valide');
-verifier(isset(Pret::valider(['email' => 'abc'] + $valide)['email']), 'valider() refuse un e-mail invalide');
-verifier(isset(Pret::valider(['equipement' => 2] + $valide)['equipement']), 'valider() refuse un équipement déjà prêté');
-// --- Pret::valider ---
+
 verifier(Pret::valider($valide) === [], 'valider() accepte un prêt valide');
 verifier(isset(Pret::valider(['email' => 'abc'] + $valide)['email']), 'valider() refuse un e-mail invalide');
 verifier(isset(Pret::valider(['equipement' => 2] + $valide)['equipement']), 'valider() refuse un équipement déjà prêté');
 verifier(Pret::valider(['date_retour' => '2027-01-11'] + $valide) === [], 'valider() accepte un prêt de 14 jours exactement');
 verifier(isset(Pret::valider(['date_retour' => '2027-01-12'] + $valide)['date_retour']), 'valider() refuse un prêt de 15 jours');
 
-// --- Pret::enregistrer ---
 // --- Pret::enregistrer ---
 Pret::enregistrer($valide);
 verifier(Equipement::trouver(3)['etat'] === 'Prêté', "enregistrer() passe l'équipement à « Prêté »");
