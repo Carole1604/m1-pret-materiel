@@ -39,8 +39,8 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
-|  | 1 |  |  |  |
-|  | 2 |  |  |  |
+| 10 min | 1 | Classe `Database` (connexion dans une propriété statique), modèle `Equipement` : `trouver`, `tous`, `disponibles`, `estDisponible`, `decompte`, avec les requêtes déplacées depuis `actions.php` ; `init.php` adapté | Nom de méthode `get()` différent de l'appel `connexion()`, `init.php` cassé après le déplacement de `config.php` | Méthode renommée, `require` mis à jour |
+| 15 min | 2 | Chargeur automatique `spl_autoload_register`, `app/helpers.php` (`e`, `classe_etat`, `url`), nouveau `public/index.php`, test avec `essai.php` | Espace au début du préfixe `' App\\'` | Préfixe corrigé, test du chargement et du fichier mal nommé |
 |  | 3 |  |  |  |
 |  | 4 |  |  |  |
 |  | 5 |  |  |  |
@@ -55,6 +55,8 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 **Partie 2 : quand PHP appelle-t-il la fonction du chargeur ? Que se passe-t-il si le nom du fichier ne correspond pas au nom de la classe ?**
 
 > Réponse :
+- PHP appelle la fonction du chargeur au moment où une classe est utilisée pour la première fois sans avoir été chargée : appel d'une méthode statique, `new`, etc. Dans mon test avec `essai.php`, elle a été appelée deux fois, dans cet ordre : `App\Models\Equipement` (appel de `Equipement::tous()`), puis `App\Core\Database` (utilisée à l'intérieur de `tous()`). Les classes ne sont donc chargées que si elles servent, et une seule fois.
+- Si le nom du fichier ne correspond pas au nom de la classe (`Equipements.php` au lieu de `Equipement.php`), le chargeur construit le chemin `app/Models/Equipement.php`, ne le trouve pas (`is_file` renvoie `false`) et ne charge rien. PHP s'arrête alors avec : `PHP Fatal error: Uncaught Error: Class "App\Models\Equipement" not found in .../essai.php:7`. La convention « une classe = un fichier du même nom, dans le dossier de son espace de noms » doit être respectée exactement, majuscules comprises.
 
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
@@ -124,7 +126,9 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 | :---- | :---- | :---- | :---- |
-|  |  |  |  |
+| `Call to undefined method App\Core\Database::connexion()` (détectée en relecture) | Méthode nommée `get()` alors que le modèle appelle `Database::connexion()` | Méthode renommée `connexion()` | Vérifier que le nom de la méthode correspond aux appels |
+| `PHP Fatal error: Uncaught Error: Failed opening required '.../seance-04/src/config.php'` (init.php, ligne 2) | `config.php` déplacé dans `config/`, mais `init.php` le cherchait encore dans `src/` | `require __DIR__ . '/config/config.php'` | Après un déplacement de fichier, chercher tous ses `require` |
+| Aucun message prévisible : le chargeur ne chargeait aucune classe (app/autoload.php, ligne 3) | Espace au début du préfixe `' App\\'`, donc `str_starts_with` renvoyait toujours `false` | `'App\\'` sans espace | Se méfier des espaces invisibles dans les chaînes |
 
 ---
 
