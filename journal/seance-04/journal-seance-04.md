@@ -8,7 +8,7 @@
 | **Durée réelle** | 2h30 |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-04/journal-seance-04.md` |
-| **Dernier commit** |  |
+| **Dernier commit** | b18d755 |
 | **Système et version de PHP** | Linux Mint 22.1 et PHP 8.3.6 |
 
 ---
