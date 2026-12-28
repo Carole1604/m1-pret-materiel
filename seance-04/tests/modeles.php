@@ -46,17 +46,26 @@ verifier(count(Equipement::disponibles()) === 2, 'disponibles() renvoie les 2 é
 verifier(Pret::valider($valide) === [], 'valider() accepte un prêt valide');
 verifier(isset(Pret::valider(['email' => 'abc'] + $valide)['email']), 'valider() refuse un e-mail invalide');
 verifier(isset(Pret::valider(['equipement' => 2] + $valide)['equipement']), 'valider() refuse un équipement déjà prêté');
+// --- Pret::valider ---
+verifier(Pret::valider($valide) === [], 'valider() accepte un prêt valide');
+verifier(isset(Pret::valider(['email' => 'abc'] + $valide)['email']), 'valider() refuse un e-mail invalide');
+verifier(isset(Pret::valider(['equipement' => 2] + $valide)['equipement']), 'valider() refuse un équipement déjà prêté');
+verifier(Pret::valider(['date_retour' => '2027-01-11'] + $valide) === [], 'valider() accepte un prêt de 14 jours exactement');
+verifier(isset(Pret::valider(['date_retour' => '2027-01-12'] + $valide)['date_retour']), 'valider() refuse un prêt de 15 jours');
 
+// --- Pret::enregistrer ---
 // --- Pret::enregistrer ---
 Pret::enregistrer($valide);
 verifier(Equipement::trouver(3)['etat'] === 'Prêté', "enregistrer() passe l'équipement à « Prêté »");
 verifier(count(Pret::deEquipement(3)) === 1, "enregistrer() ajoute le prêt dans l'historique");
+
 
 // --- Pret::rendre (prêt n° 3 : Hery, sur l'équipement n° 2) ---
 verifier(Pret::rendre(3) === true, 'rendre() accepte un prêt en cours');
 verifier(Equipement::trouver(2)['etat'] === 'Disponible', "rendre() remet l'équipement à « Disponible »");
 verifier(Pret::trouver(3)['date_retour_effective'] !== null, 'rendre() renseigne la date de retour effective');
 verifier(Pret::rendre(3) === false, 'rendre() refuse un prêt déjà rendu');
+
 
 // Nettoyage et code de sortie
 unlink(DB_FILE);

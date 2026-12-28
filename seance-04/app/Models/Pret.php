@@ -6,6 +6,7 @@ use PDOException;
 
 class Pret
 {
+    public const DUREE_MAX_JOURS = 14; 
     public static function trouver(int $id): array|false
     {
         $stmt = Database::connexion()->prepare('SELECT * FROM prets WHERE id = :id');
@@ -46,6 +47,14 @@ class Pret
         if ($valeurs['date_sortie'] !== '' && $valeurs['date_retour'] !== ''
             && $valeurs['date_retour'] < $valeurs['date_sortie']) {
             $erreurs['date_retour'] = "Le retour prévu ne peut pas être antérieur à la date de sortie.";
+
+        }       
+        if (!isset($erreurs['date_sortie']) && !isset($erreurs['date_retour'])) {
+            $sortie = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeurs['date_sortie']);
+            $retour = \DateTimeImmutable::createFromFormat('!Y-m-d', $valeurs['date_retour']);
+            if ($sortie && $retour && $sortie->diff($retour)->days > self::DUREE_MAX_JOURS) {
+                $erreurs['date_retour'] = 'Un prêt ne peut pas dépasser ' . self::DUREE_MAX_JOURS . ' jours.';
+            }
         }
 
         if (!Equipement::estDisponible($valeurs['equipement'])) {
@@ -53,6 +62,8 @@ class Pret
         }
 
         return $erreurs;
+
+      
     }
 
 

@@ -41,9 +41,9 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 | :---- | :---- | :---- | :---- | :---- |
 | 10 min | 1 | Classe `Database` (connexion dans une propriété statique), modèle `Equipement` : `trouver`, `tous`, `disponibles`, `estDisponible`, `decompte`, avec les requêtes déplacées depuis `actions.php` ; `init.php` adapté | Nom de méthode `get()` différent de l'appel `connexion()`, `init.php` cassé après le déplacement de `config.php` | Méthode renommée, `require` mis à jour |
 | 15 min | 2 | Chargeur automatique `spl_autoload_register`, `app/helpers.php` (`e`, `classe_etat`, `url`), nouveau `public/index.php`, test avec `essai.php` | Espace au début du préfixe `' App\\'` | Préfixe corrigé, test du chargement et du fichier mal nommé |
-|  | 3 |  |  |  |
-|  | 4 |  |  |  |
-|  | 5 |  |  |  |
+| 40 min | 3 | Classes `Request`, `Controller` (vue, rediriger, erreur), `Router` (avec les routes `{id}` du défi A de la séance 3), table des routes au format `[Classe::class, 'méthode']`, contrôleurs `Accueil`, `Equipement`, `Pret`, modèle `Pret` (`trouver`, `deEquipement`, `valider`, `enregistrer`, `rendre`), suppression de `src/` et `templates/` | Le layout appelait `chemin_courant()`, qui n'existe plus ; classes globales `PDO` et `PDOException` introuvables dans un espace de noms | `$chemin` fourni par `Controller::vue()` ; `use PDO;` et `use PDOException;` |
+| 20 min | 4 | Script `tests/modeles.php` : base temporaire créée avec `schema.sql`, fonction `verifier()`, 14 vérifications sur `Equipement` et `Pret`, suppression de la base temporaire, code de sortie 1 en cas d'échec | `const DB_FILE` dans `config.php` empêchait de définir une base temporaire avant d'inclure la configuration | `define()` dans un `if (!defined('DB_FILE'))` |
+| 20 min | 5 | Règle des 14 jours dans `Pret::valider()` (constante `DUREE_MAX_JOURS`), 2 vérifications ajoutées, audit des dépendances avec `grep` | Test des 14 jours en échec car placé après `enregistrer()` ; la 3ᵉ commande `grep` ne pouvait rien détecter | Tests de `valider()` regroupés avant `enregistrer()` ; commande `grep` entre apostrophes |
 |  | 6 |  |  |  |
 
 ### Questions posées par le TP
@@ -61,34 +61,40 @@ Mes trois limites notées à la fin de la séance 3, et ce que la séance 4 en f
 **Partie 3 : pourquoi la méthode `erreur()` du contrôleur de base est-elle publique ? Que gagne-t-on à regrouper la validation dans le modèle ?**
 
 > Réponse :
+- La méthode `erreur()` du contrôleur de base est publique, car elle doit pouvoir être appelée depuis l'extérieur de la classe : pour une 404 ou une 405, aucune action n'est appelée, c'est le routeur qui crée un `Controller` et appelle `erreur()`. Une méthode `protected` ne serait utilisable que dans les contrôleurs eux-mêmes.
+- Regrouper la validation dans le modèle (`Pret::valider()`) permet d'écrire les règles de gestion à un seul endroit, indépendamment de la façon dont les données arrivent (formulaire, API, import). Le contrôleur reste court : il lit la requête, appelle `valider()`, puis choisit d'afficher les erreurs ou de rediriger. Les règles deviennent aussi testables sans navigateur (partie 4), et une nouvelle règle ne touche qu'un seul fichier (partie 5). 
 
 **Partie 4 : quelles parties de l'application restent impossibles à tester ainsi, et pourquoi ?**
 
-> Réponse :
+> Réponse : Le script `tests/modeles.php` ne teste que les modèles, car ce sont de simples méthodes qui reçoivent des valeurs et renvoient des données. Plusieurs parties restent impossibles à tester ainsi :
+- **les contrôleurs** : ils ont besoin d'une vraie requête HTTP (`$_SERVER`, `$_GET`, `$_POST`), ils affichent du HTML et ils terminent souvent par `header()` puis `exit`, ce qui arrêterait le script de test ;
+- **les vues** : elles produisent du HTML, qu'il faudrait analyser pour vérifier ce qui est affiché ;
+- **le routeur et `Request`** : ils lisent les variables du serveur (méthode, adresse demandée), qui n'existent pas en ligne de commande ;
+- **le rendu dans le navigateur** : la mise en page, le style, le menu mobile de Bootstrap.
+
 
 **Partie 5 : combien de fichiers la règle des 14 jours a-t-elle demandé de modifier, et lesquels ? Comment se compare l'effort avec celui de la séance 2 ?**
 
-> Réponse :
-
+> Réponse : La règle des 14 jours n'a demandé de modifier qu'un seul fichier de l'application, `app/Models/Pret.php` (une constante et un bloc dans `valider()`), plus `tests/modeles.php` pour la tester. En séance 2, il aurait aussi fallu modifier un seul fichier, `formulaire.php`, mais la règle aurait été mélangée au SQL, à la lecture de `$_POST` et au HTML, sans possibilité de la tester sans navigateur. Avec le MVC, on sait exactement où se trouvent les règles de gestion, et on peut vérifier automatiquement qu'elles fonctionnent.
 ---
 
 ## 3\. Résultats de `php tests/modeles.php` et audit des dépendances (partie 5\)
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 | :---- | :---- | :---- |
-| Nombre de vérifications écrites et nombre réussies |  |  |
-| `grep -rn "Database" app/Controllers app/Views` |  |  |
-| \`grep \-rnE "echo | \<html | \<div" app/Models\` |
-| \`grep \-rnE "\$\_GET | \$\_POST" app/Models app/Views\` |  |
-| Routes de la séance 3 conservées (codes 200, 404, 405, 302\) |  |  |
+| Nombre de vérifications écrites et nombre réussies | 16 vérifications écrites (14 + 2 pour la règle des 14 jours), 16 réussies, code de sortie 0. Avec une erreur volontaire : 1 échec et code de sortie 1 | Oui : au moins 8 demandées, la vraie base n'est pas modifiée |
+| `grep -rn "Database" app/Controllers app/Views` | Aucune ligne | Oui : contrôleurs et vues n'accèdent pas à la base |
+| `grep -rnE "echo\|<html\|<div" app/Models` | Aucune ligne | Oui : les modèles ne produisent pas de HTML |
+| `grep -rnE "\$_GET\|\$_POST" app/Models app/Views` | Aucune ligne, mais la commande ne trouve rien non plus dans `Request.php`, qui contient pourtant `$_GET` : entre guillemets doubles, `\$` devient `$` (fin de ligne en regex). Commande corrigée : `grep -rnE '\$_(GET\|POST)' app/Models app/Views`, qui détecte bien `Request.php` et n'affiche rien pour les modèles et les vues | Oui, avec la commande corrigée : seule `Request` lit la requête |
+| Routes de la séance 3 conservées (codes 200, 404, 405, 302) | `/`, `/equipements/`, `/equipements/3?q=x` : 200 ; `/equipements/999`, `/equipements/abc`, `/index.php` : 404 ; `POST /equipements`, `GET /prets/3/retour` : 405 ; prêt valide et retour : 302 ; second retour : 409 | Oui : mêmes adresses et mêmes codes qu'en séance 3 |
 
 ---
 
 ## 4\. Expérience A de la partie 5 : modifier une règle de gestion
 
-- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** :  
-- **Même modification dans la séance 2 : fichiers concernés** :  
-- **Conclusion sur la séparation des responsabilités** :
+- **Règle ajoutée (durée maximale de 14 jours) et fichiers modifiés** : constante `Pret::DUREE_MAX_JOURS = 14` et nouveau bloc dans `Pret::valider()`, qui calcule l'écart entre les deux dates avec `DateTimeImmutable::diff()` et ajoute l'erreur « Un prêt ne peut pas dépasser 14 jours ». **Un seul fichier de l'application modifié : `app/Models/Pret.php`**, plus `tests/modeles.php` pour deux nouvelles vérifications (14 jours acceptés, 15 refusés). Le contrôleur et la vue n'ont pas changé : la vue affiche déjà toutes les erreurs renvoyées par `valider()`.
+- **Même modification dans la séance 2 : fichiers concernés** : `seance-02/formulaire.php`, le seul fichier qui contenait la validation. Le nombre de fichiers aurait donc été le même, mais la règle aurait été ajoutée au milieu d'un fichier de près de 200 lignes qui mélange la lecture de `$_POST`, le SQL, la transaction, la redirection et le HTML. Elle n'aurait pas pu être testée sans navigateur, et toute autre page qui crée un prêt aurait dû recopier la règle.
+- **Conclusion sur la séparation des responsabilités** : la règle se trouve à l'endroit où l'on s'attend à la trouver (le modèle `Pret`), elle s'applique partout où un prêt est validé, elle est vérifiée par un test automatique, et la modification n'a touché ni le contrôleur ni la vue. Le gain n'est pas le nombre de fichiers, mais la certitude de l'endroit à modifier et la possibilité de le tester.
 
 ---
 
@@ -129,6 +135,10 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | `Call to undefined method App\Core\Database::connexion()` (détectée en relecture) | Méthode nommée `get()` alors que le modèle appelle `Database::connexion()` | Méthode renommée `connexion()` | Vérifier que le nom de la méthode correspond aux appels |
 | `PHP Fatal error: Uncaught Error: Failed opening required '.../seance-04/src/config.php'` (init.php, ligne 2) | `config.php` déplacé dans `config/`, mais `init.php` le cherchait encore dans `src/` | `require __DIR__ . '/config/config.php'` | Après un déplacement de fichier, chercher tous ses `require` |
 | Aucun message prévisible : le chargeur ne chargeait aucune classe (app/autoload.php, ligne 3) | Espace au début du préfixe `' App\\'`, donc `str_starts_with` renvoyait toujours `false` | `'App\\'` sans espace | Se méfier des espaces invisibles dans les chaînes |
+| Risque de `Warning: Constant DB_FILE already defined` (config/config.php, ligne 3) | `DB_FILE` était défini avec `const`, impossible à rendre conditionnel, alors que le test doit le définir avant | `if (!defined('DB_FILE')) { define(...); }` | Prévoir dès le départ ce qu'un test doit pouvoir remplacer |
+| `ÉCHEC  valider() accepte un prêt de 14 jours exactement` (tests/modeles.php, ligne 55) | Le test était placé après `Pret::enregistrer($valide)`, qui avait déjà emprunté l'équipement n° 3 : `valider()` refusait l'équipement, pas la durée | Tests de la règle des 14 jours déplacés avec les autres tests de `valider()`, avant `enregistrer()` | Les tests partagent la même base : tester les règles avant les opérations qui modifient les données |
+| `ÉCHEC  valider() accepte un prêt de 14 jours exactement` (tests/modeles.php, ligne 55) | Le test était placé après `Pret::enregistrer($valide)`, qui avait déjà emprunté l'équipement n° 3 : `valider()` refusait l'équipement, pas la durée | Tests de la règle déplacés avec les autres tests de `valider()`, avant `enregistrer()` | Tester les règles avant les opérations qui modifient la base partagée |
+| Aucun message : `grep -rnE "\$_GET\|\$_POST"` n'affiche rien, même sur `Request.php` | Entre guillemets doubles, `\$` devient `$`, qui signifie « fin de ligne » en expression régulière | `grep -rnE '\$_(GET\|POST)'` entre apostrophes | Vérifier qu'un contrôle sait détecter un cas connu avant de faire confiance à un résultat vide |
 
 ---
 
