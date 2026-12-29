@@ -3,7 +3,7 @@
 define('DB_FILE', sys_get_temp_dir() . '/pret-test-' . getmypid() . '.sqlite');
 
 require __DIR__ . '/../config/config.php';
-require RACINE . '/app/autoload.php';
+require RACINE . '/vendor/autoload.php';
 
 use App\Core\Database;
 use App\Models\Equipement;
