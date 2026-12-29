@@ -15,6 +15,7 @@ Flight::route('POST /prets/@id:[0-9]+/retour', [PretController::class, 'retour']
 Flight::map('notFound', function (): void {
     erreur(404, 'Page introuvable.');
 });
-Flight::map('methodNotFound', function (): void {
+Flight::map('methodNotFound', function (flight\net\Route $route): void {
+    Flight::response()->header('Allow', implode(', ', $route->methods));
     erreur(405, 'Méthode non autorisée pour cette adresse.');
 });
