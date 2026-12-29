@@ -1,18 +1,18 @@
 <?php
 namespace App\Controllers;
 
-use App\Core\Controller;
 use App\Models\Equipement;
 use App\Models\Pret;
+use Flight;
 
-class PretController extends Controller
+class PretController
 {
     public function formulaire(): void
     {
         $this->afficherFormulaire([
             'nom_emprunteur' => '',
             'email'          => '',
-            'equipement'     => (int) $this->requete->get('equipement'),
+            'equipement'     => (int) (Flight::request()->query->equipement ?? 0),
             'date_sortie'    => '',
             'date_retour'    => '',
             'remarques'      => '',
@@ -21,13 +21,14 @@ class PretController extends Controller
 
     public function enregistrer(): void
     {
+        $data = Flight::request()->data;
         $valeurs = [
-            'nom_emprunteur' => $this->requete->post('nom_emprunteur'),
-            'email'          => $this->requete->post('email'),
-            'equipement'     => (int) $this->requete->post('equipement'),
-            'date_sortie'    => $this->requete->post('date_sortie'),
-            'date_retour'    => $this->requete->post('date_retour'),
-            'remarques'      => $this->requete->post('remarques'),
+            'nom_emprunteur' => trim((string) ($data->nom_emprunteur ?? '')),
+            'email'          => trim((string) ($data->email ?? '')),
+            'equipement'     => (int) ($data->equipement ?? 0),
+            'date_sortie'    => trim((string) ($data->date_sortie ?? '')),
+            'date_retour'    => trim((string) ($data->date_retour ?? '')),
+            'remarques'      => trim((string) ($data->remarques ?? '')),
         ];
 
         $erreurs = Pret::valider($valeurs);
@@ -37,30 +38,32 @@ class PretController extends Controller
         }
 
         Pret::enregistrer($valeurs);
-        $this->rediriger('/equipements/' . $valeurs['equipement']);
+        Flight::redirect(url('/equipements/' . $valeurs['equipement']));
     }
 
-    public function retour(int $id): void
+    public function retour(string $id): void
     {
+        $id = (int) $id;
+
         $pret = Pret::trouver($id);
         if ($pret === false) {
-            $this->erreur(404, 'Prêt introuvable.');
+            erreur(404, 'Prêt introuvable.');
         }
         if (!Pret::rendre($id)) {
-            $this->erreur(409, 'Ce prêt a déjà été rendu.');
+            erreur(409, 'Ce prêt a déjà été rendu.');
         }
 
-        $this->rediriger('/equipements/' . (int) $pret['equipement_id']);
+        Flight::redirect(url('/equipements/' . (int) $pret['equipement_id']));
     }
 
-        public function retards(): void
+    public function retards(): void
     {
-        $this->vue('retards', ['prets' => Pret::enRetard()], 'Prêts en retard');
+        afficher('retards', ['prets' => Pret::enRetard()], 'Prêts en retard');
     }
- 
+
     private function afficherFormulaire(array $valeurs, array $erreurs): void
     {
-        $this->vue('formulaire', [
+        afficher('formulaire', [
             'disponibles' => Equipement::disponibles(),
             'valeurs'     => $valeurs,
             'erreurs'     => $erreurs,
