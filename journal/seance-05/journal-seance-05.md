@@ -161,15 +161,24 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | `PHP Fatal error: Uncaught Error: Class "App\Core\Database" not found` (init.php, ligne 11) | Dans `composer.json`, le préfixe `App\` était associé au dossier `src/`, qui n'existe plus : les classes sont dans `app/` | `"App\\": "app/"` puis `composer dump-autoload` | Vérifier `vendor/composer/autoload_psr4.php` et relancer `composer dump-autoload` après chaque modification de `composer.json` |
 | `App\Controllers\EquipementController::detail(): Argument #1 ($id) must be of type int, string given, called in .../vendor/flightphp/core/flight/core/Dispatcher.php on line 344` (affiché seulement avec `flight.debug`) | Flight transmet les paramètres d'URL en chaînes, et son code est en `strict_types=1` : PHP refuse la conversion automatique | `detail(string $id)` puis `$id = (int) $id;` | Déclarer les paramètres d'URL en `string` avec Flight, et activer `flight.debug` pour lire une erreur 500 |
 | Aucun message : la réponse 405 n'a plus d'en-tête `Allow` (config/routes.php) | `Flight::map('methodNotFound')` remplace la méthode `_methodNotFound()` de Flight, qui ajoutait cet en-tête (Engine.php, ligne 914) | La fonction reçoit la route et ajoute `Allow` avec `implode(', ', $route->methods)` | Lire le code de la méthode qu'on remplace avant de la redéfinir |
+| Aucun message : la page 500 était renvoyée avec le code 200 (config/routes.php, `Flight::map('error')`) | `ob_end_clean()` fermait le tampon ouvert par Flight : la page partait directement au navigateur avec les en-têtes par défaut (200), avant que le code 500 ne soit fixé | `ob_clean()`, qui vide le tampon sans le fermer | Vérifier le code HTTP avec `curl -i`, et pas seulement l'affichage |
 
 ---
 
 ## 7\. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :  
-- **Démarche suivie** :  
-- **Résultat** (captures dans `journal/seance-05/captures/`) :  
+- **Défi choisi** : C, page d'erreur générale
+- **Démarche suivie** :
+  - `Flight::map('error', function (Throwable $e) {...})` dans `config/routes.php` : remplace la méthode `_error()` de Flight (Engine.php, ligne 714), appelée pour toute exception non attrapée.
+  - **Journal** : chaque erreur est ajoutée à `data/erreurs.log` (`FILE_APPEND`) avec la date, la méthode, l'adresse, le message, le fichier, la ligne et la trace. Le fichier est dans `data/`, hors de `public/` (règle de la séance 3), et ignoré par git (`data/*.log`), car il contient des informations techniques.
+  - **Page pour le visiteur** : `erreur(500, 'Une erreur interne est survenue...')`, la même fonction que pour les 404 et 405, donc la même mise en page, et aucun détail technique.
+  - **Page à moitié rendue** : `ob_clean()` vide ce qui avait été affiché avant l'exception, puis `clearBody()`.
+  - **Test** : une route temporaire `/test/erreur` qui affiche un début de page puis lance une `RuntimeException`, supprimée après vérification ; et une vraie erreur provoquée en rendant la base illisible (`chmod 000`).
+- **Résultat** : code 500, page « Erreur 500 » dans la mise en page, aucun détail technique ni morceau de page ; le détail est enregistré dans `data/erreurs.log` (dont `SQLSTATE[HY000] [14] unable to open database file` pour la base illisible). Les autres routes gardent leurs codes.
 - **Limites constatées** :
+  - Le fichier `erreurs.log` grossit sans limite : il faudrait le faire tourner (un fichier par jour) ou le vider régulièrement.
+  - Si l'affichage de la page d'erreur échoue lui-même (par exemple si `layout.php` est cassé), il n'y a pas de solution de secours.
+  - Une bibliothèque de journalisation comme Monolog (installable avec Composer) gérerait les niveaux, la rotation et les formats.
 
 ---
 
