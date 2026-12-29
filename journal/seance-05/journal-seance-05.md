@@ -8,7 +8,7 @@
 | **Durée réelle** | 2h00 |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel  |
 | **Chemin de ce journal** | `journal/seance-05/journal-seance-05.md` |
-| **Dernier commit** |  |
+| **Dernier commit** | c96bddf |
 | **Système et version de Composer et PHP** | Linux Mint 22.1 Composer 2.9.2, PHP 8.3.6 |
 
 ---
