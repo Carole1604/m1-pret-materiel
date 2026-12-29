@@ -71,8 +71,6 @@ Les trois éléments de code écrits à la main notés à la fin de la séance 4
 
 Restent à ma charge tout ce qui est propre à l'application : les **modèles** et l'accès aux données (`Database`, `Equipement`, `Pret`, inchangés), la **validation** et les **règles de gestion** (`Pret::valider()`, la durée de 14 jours, les retards), les **gabarits** HTML et la mise en page, et de petites fonctions d'aide (`afficher()`, `erreur()`, `e()`, `url()`). Je dois aussi faire moi-même certaines choses que mon code faisait automatiquement : convertir les identifiants en entiers, nettoyer les champs avec `trim`, et personnaliser les pages 404 et 405.
 
-> Réponse :
-
 | Fonction | Séance 4 (code écrit par vous) | Séance 5 (Flight) | Lignes de code supprimées (estimation) |
 | :---- | :---- | :---- | :---- |
 | Lecture de la méthode et du chemin | `Request::methode()` et `Request::chemin()` (`parse_url`, `rtrim`) | Lus par Flight dans `Flight::start()` ; `Flight::request()->url` pour le lien actif | ~10 |
@@ -241,7 +239,6 @@ Flight facilite le routage, mais ne développe pas la logique métier à notre p
 
 - **Une notion maintenant claire** : le rôle de Composer : `composer.json` décrit les dépendances, `composer.lock` fixe les versions exactes, et `vendor/` se reconstruit avec `composer install` ; ainsi que le chargement automatique PSR-4 généré par Composer.
 - **Une notion encore floue** : le fonctionnement interne de Flight : comment il choisit entre 404 et 405, et la mise en tampon de la réponse (pourquoi `ob_end_clean()` faisait passer la page 500 en code 200).
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : (choisis-en une toi-même, par exemple dans `config/routes.php`, le bloc `Flight::map('error')`, ou « aucune »)
 - **Part du travail assistée par l'IA** (estimation en %) : 50 %
 - **Résultat de l'installation de Docker (pour la séance 6)** :
   1. Docker était déjà installé : `docker --version` affiche `Docker version 29.1.3, build f52814d`.
