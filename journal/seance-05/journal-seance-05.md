@@ -8,7 +8,7 @@
 | **Durée réelle** | 2h00 |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel  |
 | **Chemin de ce journal** | `journal/seance-05/journal-seance-05.md` |
-| **Dernier commit** | c96bddf |
+| **Dernier commit** | 9fc9517 |
 | **Système et version de Composer et PHP** | Linux Mint 22.1 Composer 2.9.2, PHP 8.3.6 |
 
 ---
@@ -265,5 +265,5 @@ Flight facilite le routage, mais ne développe pas la logique métier à notre p
 - [x] Numéro ETU renseigné en tête de journal  
 - [x] Journal placé dans `journal/seance-05/` du dépôt public  
 - [x] Captures dans `journal/seance-05/captures/`  
-- [ ] Sources placées dans `seance-05/`, commits poussés  
-- [ ] Tag `seance-05` créé et poussé
+- [x] Sources placées dans `seance-05/`, commits poussés  
+- [x] Tag `seance-05` créé et poussé
