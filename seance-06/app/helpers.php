@@ -37,8 +37,9 @@ function afficher(string $gabarit, array $donnees = [], string $titre = NOM_APPL
 
 function erreur(int $code, string $message): never
 {
-    Flight::response()->status($code);
+    ob_start();
     afficher('erreur', ['code' => $code, 'message' => $message], 'Erreur ' . $code);
+    Flight::response()->status($code)->write(ob_get_clean());
     Flight::stop();
     exit;
 }
