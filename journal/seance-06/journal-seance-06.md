@@ -5,10 +5,10 @@
 | **Numéro ETU** | ETU003186 |
 | **Nom et prénom** | RANDRIANARISOA Tsirofotia Carole Michella |
 | **Date** | 30/12/2026 |
-| **Durée réelle** |  |
+| **Durée réelle** | 2h00 |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-06/journal-seance-06.md` |
-| **Dernier commit** | 2h00 |
+| **Dernier commit** | 51c3985 |
 | **Système et version de Docker** |  Linux Mint 22.1 et Docker version 29.1.3, build f52814d |
 
 ---
@@ -321,5 +321,5 @@ Cela permet de réduire la taille du contexte de construction et d'accélérer l
 - [x] Numéro ETU renseigné en tête de journal  
 - [x] Journal placé dans `journal/seance-06/` du dépôt public  
 - [x] Captures dans `journal/seance-06/captures/`  
-- [ ] Sources placées dans `seance-06/`, commits poussés  
-- [ ] Tag `seance-06` créé et poussé
+- [x] Sources placées dans `seance-06/`, commits poussés  
+- [x] Tag `seance-06` créé et poussé
