@@ -41,7 +41,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 15 min | 2 | `docker/apache.conf`, `docker/entrypoint.sh`, `Dockerfile` (6 trous), `.dockerignore`, construction de l'image (`docker build`, 2 min 24) et lancement (`docker run -p 8080:80`) | Sous Apache, les pages 404 et 405 étaient renvoyées avec le code 200 | Dans `erreur()`, page capturée avec `ob_start()` et confiée à la réponse de Flight avant l'envoi |
 | 10 min | 3 | `docker-compose.yml` (service `web`, port 8080:80, variable `DB_FILE`, volume `donnees`), `config/config.php` avec `getenv('DB_FILE')` et valeur par défaut, tests `up --build`, prêt créé, `down`/`up`, `down -v`, application et tests sans Docker | Avertissement `No services to build` sans `--build` | Aucun problème : l'image existait déjà |
 | 15 min | 4 | Expérience A : persistance avec volume, perte des données avec `down -v`, perte des données sans volume (lignes en commentaire), `docker volume inspect` | Comprendre pourquoi le prêt disparaît sans volume | Sans volume, la base est dans le conteneur, supprimé par `down` |
-|  | 5 |  |  |  |
+| 10 min | 5 | Expérience B : deux constructions sans modification, puis après modification d'une vue et de `composer.json`, `docker history` et `docker images` | Avertissement possible sur `composer.lock` après la modification de `composer.json` | `composer update --lock` (rien à modifier : une description ne change pas les dépendances) |
 |  | 6 |  |  |  |
 
 ### Partie 1 : commandes observées
@@ -136,7 +136,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
-> Réponse :
+> Réponse : Si `COPY composer.json composer.lock ./` et `RUN composer install` venaient après `COPY . .`, la moindre modification de code (une vue, un contrôleur) changerait la couche `COPY . .`. Toutes les couches suivantes seraient alors reconstruites, **y compris `composer install`** : les dépendances seraient téléchargées et installées à nouveau à chaque modification, même si elles n'ont pas changé. Chaque construction prendrait au moins le temps de mon test avec `composer.json` modifié (28 s au lieu de 18 s), et beaucoup plus avec de nombreuses dépendances. En plaçant d'abord les fichiers qui changent rarement (les dépendances), puis ceux qui changent souvent (le code), on profite au maximum du cache.
 
 ---
 
@@ -169,9 +169,11 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
   - **Avec le volume** : prêt créé, puis `docker compose down` et `docker compose up -d` : le prêt est **toujours présent**, et les logs n'affichent pas « Première exécution » : la base a été retrouvée dans le volume `seance-06_donnees`.
   - **Avec `docker compose down -v`** : le volume est supprimé (`Volume seance-06_donnees Removed`), puis recréé vide au `up -d` (`Volume seance-06_donnees Created`). L'entrée affiche « Première exécution : création de la base » puis « Base créée : 4 équipements » : la base est revenue à son état de départ et le prêt a disparu.
   - **Sans volume** (lignes `volumes` en commentaire) : prêt créé, puis `docker compose down` et `docker compose up -d` : le prêt **a disparu** et les logs affichent de nouveau « Première exécution : création de la base ». Sans volume, la base est écrite dans le conteneur lui-même, et `down` supprime le conteneur avec ses données. Le volume `seance-06_donnees` n'a pas été supprimé pour autant : une fois les lignes rétablies, le conteneur a retrouvé la base qu'il contenait.  
-- **Expérience B : durée de la 2e construction sans modification** :  
-- **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :  
-- **Expérience B : taille de l'image et couche la plus lourde** :
+- **Expérience B : durée de la 2e construction sans modification** : **6,0 s** (`real 0m5,975s`), contre 2 min 24 pour la première construction. Toutes les étapes de `[2/13]` à `[13/13]` sont marquées `CACHED` : Docker ne réexécute rien, il réutilise les couches existantes. Le temps restant correspond à la lecture des métadonnées et à l'export de l'image.
+- **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :
+  - **Une vue modifiée** (`app/Views/accueil.php`) : **18,1 s**. Les étapes 2 à 9 restent `CACHED`, y compris `composer install`. Sont recalculées : `[10/13] COPY . .` (la vue est copiée à cette étape), puis toutes les suivantes, `[11/13] composer dump-autoload`, `[12/13] COPY entrypoint.sh` et `[13/13] chmod`. Quand une couche change, toutes celles qui viennent après sont reconstruites, même si leur instruction n'a pas changé.
+  - **`composer.json` modifié** (ajout d'une description) : **28,1 s**. Les étapes 2 à 7 restent `CACHED`. Sont recalculées à partir de `[8/13] COPY composer.json composer.lock ./`, donc aussi `[9/13] composer install` (7,4 s), puis 10 à 13. Modifier les dépendances coûte plus cher que modifier le code.
+- **Expérience B : taille de l'image et couche la plus lourde** : l'image `pret-materiel` occupe **775 Mo** sur le disque (196 Mo compressés). La couche la plus lourde (`docker history`) fait **365 Mo** : c'est un `RUN apt-get update; apt-get install…` de l'image de base `php:8.3-apache`, qui installe les bibliothèques du système. Parmi les couches de mon Dockerfile, la plus lourde est l'installation de `git` et `unzip` (**38 Mo**), puis Composer (3,86 Mo). Le code de l'application (`COPY . .`) ne pèse que 168 ko et Flight 492 ko : presque tout le poids vient du système et des outils, pas de l'application.
 
 ---
 

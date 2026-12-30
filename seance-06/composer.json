@@ -1,5 +1,7 @@
 {
+
     "name": "etu/pret-materiel",
+    "description": "Application de prêt de matériel (cours M1)",
     "authors": [
         {
             "name": "Carole1604",
