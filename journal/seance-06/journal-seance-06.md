@@ -8,7 +8,7 @@
 | **Durée réelle** |  |
 | **Dépôt public** | https://github.com/Carole1604/m1-pret-materiel |
 | **Chemin de ce journal** | `journal/seance-06/journal-seance-06.md` |
-| **Dernier commit** |  |
+| **Dernier commit** | 2h00 |
 | **Système et version de Docker** |  Linux Mint 22.1 et Docker version 29.1.3, build f52814d |
 
 ---
@@ -42,8 +42,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | 10 min | 3 | `docker-compose.yml` (service `web`, port 8080:80, variable `DB_FILE`, volume `donnees`), `config/config.php` avec `getenv('DB_FILE')` et valeur par défaut, tests `up --build`, prêt créé, `down`/`up`, `down -v`, application et tests sans Docker | Avertissement `No services to build` sans `--build` | Aucun problème : l'image existait déjà |
 | 15 min | 4 | Expérience A : persistance avec volume, perte des données avec `down -v`, perte des données sans volume (lignes en commentaire), `docker volume inspect` | Comprendre pourquoi le prêt disparaît sans volume | Sans volume, la base est dans le conteneur, supprimé par `down` |
 | 10 min | 5 | Expérience B : deux constructions sans modification, puis après modification d'une vue et de `composer.json`, `docker history` et `docker images` | Avertissement possible sur `composer.lock` après la modification de `composer.json` | `composer update --lock` (rien à modifier : une description ne change pas les dépendances) |
-|  | 6 |  |  |  |
-
+| 15 min | 6 | Défi D : `docker-compose.override.yml` qui monte `app/`, `config/` et `public/` dans le conteneur, vérification de la fusion avec `docker compose config`, modification d'une vue visible sans reconstruire l'image | Choisir quoi monter sans masquer `vendor/` ni la base du volume | Montage des trois dossiers de code seulement, pas de la racine du projet |
 ### Partie 1 : commandes observées
 
 | Commande | Sortie observée | Interprétation |
@@ -122,7 +121,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
 > Réponse :
-- **La configuration vient de l'environnement plutôt que du code**, pour que le même code fonctionne partout sans modification : sur ma machine avec `php -S` (valeur par défaut), dans Docker (valeur donnée par `docker-compose.yml`), et demain sur un serveur. C'est celui qui lance l'application qui choisit la configuration, pas le développeur qui écrit le code. Cela évite aussi d'écrire dans les fichiers versionnés des valeurs propres à une machine ou des secrets (mots de passe), qui seraient alors publiés sur GitHub. J'ai vérifié qu'en changeant seulement `DB_FILE` dans `docker-compose.yml`, l'application utilise un autre fichier de base sans aucune modification du code.
+- **La configuration vient de l'environnement plutôt que du code**, pour que le même code fonctionne partout sans modification : sur ma machine avec `php -S` (valeur par défaut), dans Docker (valeur donnée par `docker-compose.yml`), et demain sur un serveur. C'est celui qui lance l'application qui choisit la configuration, pas le développeur qui écrit le code. Cela évite aussi d'écrire dans les fichiers versionnés des valeurs propres à une machine ou des secrets (mots de passe), qui seraient alors publiés sur GitHub.
 - **`docker compose down`** arrête et supprime les conteneurs et le réseau, mais **garde les volumes** : au prochain `up`, la base est retrouvée avec ses données. **`docker compose down -v`** supprime **en plus** les volumes nommés déclarés dans le fichier : toutes les données sont perdues, et la base est recréée au démarrage suivant. Dans mes logs, `down -v` affiche bien `Volume seance-06_donnees Removed`.
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
@@ -144,22 +143,17 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 | Test | Résultat observé | Conforme à l'attendu ? |
 | :---- | :---- | :---- |
-| `docker compose up --build` : application accessible sur `http://localhost:8080` |  |  |
-| Logs du premier démarrage : création de la base |  |  |
-| Logs d'un second démarrage : pas de recréation |  |  |
-| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? |  |  |
-| `docker compose down -v` puis `docker compose up` : état de la base |  |  |
-| Application lancée sans Docker (`php -S localhost:8000 -t public`) |  |  |
-| `php tests/modeles.php` sur la machine hôte |  |  |
-| Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne, mêmes codes HTTP (404, 405) après la correction de `erreur()` | Oui |
-| `php tests/modeles.php` sur la machine hôte | 20 tests réussis | Oui |
 | `docker compose up --build` : application accessible sur `http://localhost:8080` | Image `seance-06-web` construite en 18 s (couches 2 à 9 en cache), volume `seance-06_donnees` créé, application accessible | Oui |
 | Logs du premier démarrage : création de la base | `Première exécution : création de la base`, puis `Base créée : 4 équipements` | Oui |
 | Logs d'un second démarrage : pas de recréation | Après `down` puis `up` : aucun message « Première exécution », Apache démarre directement | Oui : `entrypoint.sh` trouve le fichier de la base dans le volume et ne lance pas `init.php` |
 | Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | Oui, le prêt est toujours affiché sur `/equipements/3` | Oui : la base est dans le volume, qui survit à la suppression du conteneur |
 | `docker compose down -v` puis `docker compose up` : état de la base | Volume supprimé puis recréé, « Première exécution : création de la base » dans les logs, prêt disparu : base de départ avec 4 équipements | Oui : `-v` supprime aussi le volume |
-| Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne : `DB_FILE` n'est pas défini, donc `config.php` utilise `data/pret.sqlite` de ma machine | Oui |
+| Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne : `DB_FILE` n'est pas défini, donc `config.php` utilise `data/pret.sqlite` de ma machine ; mêmes codes HTTP (404, 405) après la correction de `erreur()` | Oui |
 | `php tests/modeles.php` sur la machine hôte | 20 tests réussis | Oui |
+
+![Application servie par le conteneur sur le port 8080](captures/application-8080.png)
+
+![Logs du premier démarrage : création de la base](captures/logs-premier-demarrage.png)
 
 ---
 
@@ -179,29 +173,55 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 ## 5\. Journal IA
 
-Un bloc par échange. Si aucune IA n'est utilisée, écrivez « aucun usage » et passez à la section suivante.
-
 ### Échange n° 1
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Mise en place et partie 1 (premiers conteneurs), niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : copie de la séance 5, puis les sept commandes Docker du TP lancées seule
+- **Prompt envoyé** : demande d'aide pour interpréter les sorties et répondre aux questions (`--rm`, `-v`, version de PHP)
+- **Réponse retenue (résumé)** : interprétation de chaque commande, option `--user "$(id -u):$(id -g)"` pour que `vendor/` ne soit pas créé par root, découverte du conteneur `phpmyadmin` qui occupait déjà le port 8080
+- **Réponse rejetée ou modifiée, avec la raison** : j'avais inséré le tableau des commandes au milieu du tableau des étapes, ce qui cassait l'affichage : je l'ai déplacé dans une section à part
+- **Vérification effectuée (documentation, test, relecture du code)** : `ls -ld vendor` (propriétaire `carole`), 20 tests réussis avec le PHP 8.3.38 du conteneur, `docker stop phpmyadmin`
+- **Apprentissage (une phrase, avec vos mots)** : un conteneur embarque sa propre version de PHP, et `-v` lui donne accès à mes vrais fichiers.
 
 ### Échange n° 2
 
-- **Partie / niveau** :  
-- **Essai seul avant le prompt (durée, résultat)** :  
-- **Prompt envoyé** :  
-- **Réponse retenue (résumé)** :  
-- **Réponse rejetée ou modifiée, avec la raison** :  
-- **Vérification effectuée (documentation, test, relecture du code)** :  
-- **Apprentissage (une phrase, avec vos mots)** :
+- **Partie / niveau** : Partie 2 (Dockerfile), niveau 1
+- **Essai seul avant le prompt (durée, résultat)** : aucun essai écrit
+- **Prompt envoyé** : demande des fichiers et des trous du Dockerfile
+- **Réponse retenue (résumé)** : `php`, `public`, `application`, `install`, `80` et `/usr/local/bin/entrypoint.sh`, `.dockerignore` (avec `data/*.log` en plus). L'IA a construit l'image sur une copie et découvert un bug : sous Apache, les pages 404 et 405 étaient renvoyées avec le code 200 ; correction dans `erreur()` avec `ob_start()`. Usage au-delà du niveau 1 (fichiers fournis), je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : construction (2 min 24), `docker run -p 8080:80`, codes vérifiés avec `curl` (404 sur `/composer.json` et `/data/pret.sqlite`, 405 avec `Allow`)
+- **Apprentissage (une phrase, avec vos mots)** : tester dans l'environnement réel (Apache) révèle des défauts que le serveur de développement cachait.
 
-*(Dupliquez le bloc autant de fois que nécessaire.)*
+### Échange n° 3
+
+- **Partie / niveau** : Partie 3 (Compose et configuration), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : aucun essai écrit
+- **Prompt envoyé** : demande de `docker-compose.yml` et de la modification de `config.php`
+- **Réponse retenue (résumé)** : service `web`, port `8080:80`, variable `DB_FILE`, volume `donnees` ; `getenv('DB_FILE') ?: chemin par défaut`, en gardant le `if (!defined(...))` pour les tests. Usage limite pour le niveau 2, je le signale.
+- **Réponse rejetée ou modifiée, avec la raison** : aucune
+- **Vérification effectuée (documentation, test, relecture du code)** : `up --build`, prêt créé, `down` puis `up` (prêt conservé, pas de recréation de la base), `down -v` (base recréée), application et 20 tests sans Docker
+- **Apprentissage (une phrase, avec vos mots)** : la configuration passée par l'environnement permet au même code de fonctionner avec ou sans Docker.
+
+### Échange n° 4
+
+- **Partie / niveau** : Parties 4 et 5 (expériences A et B), niveau 2
+- **Essai seul avant le prompt (durée, résultat)** : expériences faites seule : avec et sans volume, `docker volume inspect`, quatre constructions, `docker history`
+- **Prompt envoyé** : demande d'aide pour interpréter les résultats et rédiger les sections du journal
+- **Réponse retenue (résumé)** : explication des couches recalculées (à partir de `COPY . .` pour une vue, de `COPY composer.json` pour les dépendances), couche la plus lourde (365 Mo, venant de l'image de base), rôle du volume
+- **Réponse rejetée ou modifiée, avec la raison** : aucune ; j'avais moi-même remarqué que, sans volume, le prêt disparaissait après `down`
+- **Vérification effectuée (documentation, test, relecture du code)** : durées mesurées avec `time` (6 s, 18 s, 28 s), `git diff` vide après avoir rétabli le volume
+- **Apprentissage (une phrase, avec vos mots)** : quand une couche change, toutes les suivantes sont reconstruites : il faut mettre en premier ce qui change rarement.
+
+### Échange n° 5
+
+- **Partie / niveau** : Partie 6, défi D (mode développement), niveau 3
+- **Essai seul avant le prompt (durée, résultat)** : choix du défi D
+- **Prompt envoyé** : demande d'un brouillon de `docker-compose.override.yml`
+- **Réponse retenue (résumé)** : montage de `app/`, `config/` et `public/` seulement, pour ne pas masquer `vendor/` ni la base du volume ; fichier chargé automatiquement par Compose ; `-f docker-compose.yml` pour l'ignorer
+- **Réponse rejetée ou modifiée, avec la raison** : aucune, chaque choix est justifié en section 7
+- **Vérification effectuée (documentation, test, relecture du code)** : `docker compose config` (fusion des montages), modification d'une vue visible sans reconstruire, routes inchangées, override absent de l'image
+- **Apprentissage (une phrase, avec vos mots)** : un fichier override sépare la configuration de développement de celle de production, sans dupliquer le fichier principal.
 
 ---
 
@@ -220,10 +240,19 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 ## 7\. Défi de niveau 3 (si réalisé)
 
-- **Défi choisi** (A, B, C ou D) :  
-- **Démarche suivie** :  
-- **Résultat** (captures dans `journal/seance-06/captures/`) :  
+- **Défi choisi** : D, mode développement
+- **Démarche suivie** :
+  - Fichier `docker-compose.override.yml` : Compose le charge automatiquement avec `docker-compose.yml` et fusionne les deux (vérifié avec `docker compose config`). Le fichier de base reste celui de la « production ».
+  - Montage (*bind mount*) des trois dossiers de code qui changent souvent : `app/`, `config/` et `public/`. Le conteneur lit directement les fichiers de ma machine.
+  - Pas de montage de tout le projet (`.:/var/www/html`) : il masquerait le `vendor/` de l'image et le dossier `data/` du volume.
+  - Les montages s'ajoutent au volume `donnees`, qui est conservé.
+  - `.dockerignore` exclut déjà `docker-compose*.yml` : l'override n'entre pas dans l'image.
+- **Résultat** : après une modification de `app/Views/accueil.php`, un simple rechargement de la page affiche la nouvelle version, sans reconstruire l'image (au lieu de 18 s de construction mesurées en partie 5, plus le redémarrage). Toutes les routes gardent leurs codes. `docker compose -f docker-compose.yml up` démarre sans les montages, avec seulement le code de l'image.
 - **Limites constatées** :
+  - Une modification de `composer.json` ou du `Dockerfile` demande toujours de reconstruire l'image (`docker compose up --build`).
+  - Ce mode ne doit pas être utilisé en production : le code exécuté n'est plus celui de l'image, et toute modification de la machine hôte est immédiatement visible.
+  - Le fichier est chargé automatiquement : il faut penser à utiliser `-f docker-compose.yml` pour tester l'image réelle.
+  - OPcache peut retarder la prise en compte d'une modification de quelques secondes.
 
 ---
 
@@ -231,45 +260,66 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 **1\. Différence entre une image et un conteneur**
 
+- Image Docker : c'est un modèle qui contient les éléments nécessaires pour exécuter une application.
+- Conteneur Docker : c'est une instance de l'image qui est lancée et qui exécute l'application.
+
 **2\. Rôle d'un volume et exemple de donnée à y placer**
+
+Un volume permet de conserver les données même si le conteneur est supprimé ou recréé.
+Exemple : les données d'une base de données MySQL ou MongoDB.
 
 **3\. Pourquoi l'ordre des instructions d'un `Dockerfile` influence-t-il la durée de construction ?**
 
+Parce que Docker utilise un système de cache pour éviter de reconstruire les instructions qui n'ont pas changé. Si une instruction change, les instructions suivantes peuvent devoir être reconstruites.
+Exemple : installer les dépendances avant de copier les fichiers sources permet de réutiliser le cache lorsque seul le code change.
+
 **4\. Pourquoi lire la configuration dans les variables d'environnement ?**
+
+Pour séparer la configuration du code source et pouvoir modifier les paramètres selon l'environnement (développement, test ou production) sans modifier le code.
 
 **5\. À quoi sert un fichier `.dockerignore` ?**
 
+Il permet d'exclure certains fichiers et dossiers lors de la construction de l'image Docker.
+Exemple : `node_modules/`, `.git/` ou les fichiers temporaires.
+Cela permet de réduire la taille du contexte de construction et d'accélérer la création de l'image.
+
 **6\. Un avantage et une limite de Docker pour un projet d'étudiant**
+
+- Avantage : Docker permet d'avoir le même environnement de travail sur plusieurs ordinateurs et évite certains problèmes de compatibilité.
+- Limite : Docker demande un apprentissage supplémentaire et peut consommer des ressources de l'ordinateur.
 
 ---
 
 ## 9\. Bilan
 
-- **Une notion maintenant claire** :  
-- **Une notion encore floue** :  
-- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) :  
-- **Part du travail assistée par l'IA** (estimation en %) :  
-- **Trois différences imaginées entre SQLite et un serveur de base de données (pour la séance 7\)** : 1\. 2\. 3\.  
-- **Question à poser en début de séance 7** :
+- **Une notion maintenant claire** : la différence entre une image (le modèle, construit une fois avec `docker build`) et un conteneur (une instance de l'image, créée et supprimée à volonté), et le rôle du volume, qui garde les données quand le conteneur est supprimé.
+- **Une notion encore floue** : le cache des couches et les droits des fichiers dans un conteneur : pourquoi `vendor/` aurait appartenu à root, et pourquoi la base doit appartenir à `www-data`.
+- **Une ligne de code que je ne saurais pas expliquer** (fichier, ligne) : aucune
+- **Part du travail assistée par l'IA** (estimation en %) : 60 %
+- **Trois différences imaginées entre SQLite et un serveur de base de données (pour la séance 7)** :
+  1. **Un fichier contre un programme** : SQLite est un simple fichier lu directement par PHP ; un serveur (comme PostgreSQL) est un programme séparé, dans son propre conteneur, auquel l'application se connecte par le réseau avec une adresse, un port, un nom d'utilisateur et un mot de passe.
+  2. **La configuration** : avec SQLite, seul le chemin du fichier (`DB_FILE`) est nécessaire ; avec un serveur, il faut plusieurs variables d'environnement (hôte, port, nom de la base, utilisateur, mot de passe), et le mot de passe ne doit jamais être écrit dans un fichier versionné.
+  3. **Plusieurs utilisateurs en même temps** : un serveur est conçu pour gérer de nombreuses connexions et écritures simultanées, alors que SQLite verrouille tout le fichier pendant une écriture. Il faudra aussi peut-être adapter certaines requêtes propres à SQLite, comme `julianday()` dans `Pret::enRetard()`.
+- **Question à poser en début de séance 7** : Comment l'application attend-elle que le conteneur PostgreSQL soit prêt avant de s'y connecter, et comment transmettre son mot de passe sans l'écrire dans `docker-compose.yml` ?
 
 ### Niveau perçu après la séance
 
 | Compétence | 1 | 2 | 3 | 4 |
 | :---- | :---- | :---- | :---- | :---- |
-| Lancer et arrêter un conteneur | ☐ | ☐ | ☐ | ☐ |
-| Lire un `Dockerfile` | ☐ | ☐ | ☐ | ☐ |
-| Écrire un fichier Docker Compose | ☐ | ☐ | ☐ | ☐ |
-| Utiliser un volume pour conserver des données | ☐ | ☐ | ☐ | ☐ |
-| Configurer une application par variables d'environnement | ☐ | ☐ | ☐ | ☐ |
+| Lancer et arrêter un conteneur | ☐ | ☐ | ☐ | ☑ |
+| Lire un `Dockerfile` | ☐ | ☐ | ☐ | ☑ |
+| Écrire un fichier Docker Compose | ☐ | ☐ | ☑ | ☐ |
+| Utiliser un volume pour conserver des données | ☐ | ☐ | ☑ | ☐ |
+| Configurer une application par variables d'environnement | ☐ | ☐ | ☑ | ☐ |
 
 ---
 
 ## 10\. Liste de contrôle avant rendu
 
-- [ ] `docker compose up --build` démarre l'application sur `http://localhost:8080`  
-- [ ] Données conservées après `docker compose down`, supprimées par `docker compose down -v`  
-- [ ] Numéro ETU renseigné en tête de journal  
-- [ ] Journal placé dans `journal/seance-06/` du dépôt public  
-- [ ] Captures dans `journal/seance-06/captures/`  
+- [x] `docker compose up --build` démarre l'application sur `http://localhost:8080`  
+- [x] Données conservées après `docker compose down`, supprimées par `docker compose down -v`  
+- [x] Numéro ETU renseigné en tête de journal  
+- [x] Journal placé dans `journal/seance-06/` du dépôt public  
+- [x] Captures dans `journal/seance-06/captures/`  
 - [ ] Sources placées dans `seance-06/`, commits poussés  
 - [ ] Tag `seance-06` créé et poussé
