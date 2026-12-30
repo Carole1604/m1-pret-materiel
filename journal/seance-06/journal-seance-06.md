@@ -37,18 +37,33 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
-|  | 1 |  |  |  |
+| 20 min | 1 | Commandes d'observation (`run`, `images`, `ps -a`), `composer install` et tests de l'application lancés dans des conteneurs | Port 8080 déjà occupé par un conteneur `phpmyadmin` d'un autre projet ; `vendor/` aurait appartenu à root | `docker stop phpmyadmin` ; option `--user "$(id -u):$(id -g)"` |
 |  | 2 |  |  |  |
 |  | 3 |  |  |  |
 |  | 4 |  |  |  |
 |  | 5 |  |  |  |
 |  | 6 |  |  |  |
 
+### Partie 1 : commandes observées
+
+| Commande | Sortie observée | Interprétation |
+| :---- | :---- | :---- |
+| `docker run --rm hello-world` | « Hello from Docker! », **sans** la ligne « Unable to find image… Pulling » d'hier | L'image `hello-world` est déjà sur ma machine depuis hier : Docker la réutilise sans la télécharger. Grâce à `--rm`, le conteneur est supprimé dès qu'il s'arrête. |
+| `docker run --rm php:8.3-cli php -v` | Téléchargement de l'image (`Pulling from library/php`, une dizaine de couches), puis `PHP 8.3.38 (cli)` | L'image est téléchargée une seule fois, en plusieurs **couches**. Le conteneur contient PHP **8.3.38**, alors que ma machine a PHP **8.3.6** : chaque image embarque sa propre version de PHP. |
+| `docker run --rm php:8.3-cli php -m` | 33 extensions, dont `PDO`, `pdo_sqlite`, `sqlite3`, `mbstring` | Les extensions nécessaires à l'application sont déjà présentes dans l'image, sans rien installer. Sur ma machine, j'avais dû installer `php8.3-sqlite3` moi-même. |
+| `docker images` | 25 images, dont `php:8.3-cli` (750 Mo sur le disque, 188 Mo de contenu compressé) et `hello-world:latest` (25,9 ko) | Une image est un **modèle** stocké sur la machine. La taille varie énormément selon son contenu : `hello-world` ne contient qu'un petit programme, `php:8.3-cli` contient un système Debian complet avec PHP. |
+| `docker ps -a` | Aucun conteneur `php:8.3-cli` ; le conteneur `hello-world` d'hier (`kind_hermann`) est toujours là, à l'état `Exited (0)` ; d'autres conteneurs de mes projets précédents, dont `phpmyadmin` qui occupe le port 8080 | Les conteneurs lancés avec `--rm` ont disparu. Celui d'hier, lancé **sans** `--rm`, reste stocké même arrêté. `Exited (0)` signifie qu'il s'est terminé normalement. |
+| `docker run --rm --user "$(id -u):$(id -g)" -v "$(pwd)":/app -w /app composer:2 install` | Téléchargement de `composer:2`, puis `Installing flightphp/core (v3.19.6)` | Composer tourne dans un conteneur, mais installe `vendor/` **dans mon dossier**, grâce au volume `-v`. Il installe exactement la version de `composer.lock`. `--user` fait que `vendor/` m'appartient (`ls -ld vendor` : `carole carole`), et non à root. |
+| `docker run --rm -v "$(pwd)":/app -w /app php:8.3-cli php tests/modeles.php` | 20 lignes `OK` et « Tous les tests sont réussis. » | Les tests passent avec le PHP 8.3.38 du conteneur, sans utiliser le PHP de ma machine : l'application fonctionne sans rien installer d'autre que Docker. |
+
 ### Questions posées par le TP
 
 **Partie 1 : que signifie l'option `--rm` ? Que fait l'option `-v` ? Pourquoi la version de PHP du conteneur peut-elle différer de celle de votre machine sans que cela pose problème ?**
 
-> Réponse :
+> Réponse : 
+- **`--rm`** supprime automatiquement le conteneur dès qu'il s'arrête. Sans cette option, le conteneur arrêté reste stocké sur la machine : c'est le cas du conteneur `hello-world` lancé hier, toujours visible avec `docker ps -a` à l'état `Exited (0)`.
+- **`-v "$(pwd)":/app`** monte un dossier de la machine hôte dans le conteneur : mon dossier actuel (`$(pwd)`) est visible dans le conteneur à l'emplacement `/app`. Le conteneur lit et modifie mes vrais fichiers : c'est ainsi que `composer install` a créé `vendor/` dans mon dossier, et que `php tests/modeles.php` a pu lire mes classes. Sans `-v`, le conteneur ne voit que les fichiers de son image.
+- **La version de PHP du conteneur (8.3.38) diffère de celle de ma machine (8.3.6)**, car chaque image embarque son propre PHP, totalement indépendant de celui installé sur l'hôte. Cela ne pose pas de problème, car l'application ne dépend que de ce qui est **dans le conteneur** : c'est justement l'intérêt de Docker. Tant que la version majeure et mineure est la même (8.3) et que les extensions nécessaires sont présentes, le comportement est le même. Toute la classe utilisera la même image, donc la même version, quelle que soit la version installée sur chaque ordinateur.
 
 **Partie 2 : pourquoi copier `composer.json` et `composer.lock` avant le reste du code ? Que se passe-t-il à la deuxième construction sans modification ? Pourquoi Apache sert-il `public/` et pas la racine du projet ?**
 
@@ -125,7 +140,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 
 | Message d'erreur exact | Cause trouvée | Correction | Comment l'éviter |
 | :---- | :---- | :---- | :---- |
-|  |  |  |  |
+| Avertissement : `Composer could not detect the root package (etu/pret-materiel) version, defaulting to '1.0.0'` | Le dossier monté ne contient pas de dépôt git (le `.git` est à la racine du dépôt, pas dans `seance-06/`) et `composer.json` n'a pas de champ `version` | Aucune : c'est un simple avertissement, sans conséquence sur l'installation | — |
+| Port 8080 déjà occupé (visible dans `docker ps -a`) | Un conteneur `phpmyadmin` d'un autre projet publie déjà le port 8080 | `docker stop phpmyadmin` pendant la séance | Vérifier les ports utilisés avec `docker ps` avant de publier un port |
 
 ---
 
