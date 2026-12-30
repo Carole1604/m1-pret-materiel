@@ -1,5 +1,5 @@
 <div class="py-5">
-    <h1><?= e(NOM_APPLICATION) ?></h1>
+    <h1><?= e(NOM_APPLICATION)?></h1>
     <p class="lead">Consultez les équipements disponibles et enregistrez un prêt.</p>
     <a href="<?= url('/equipements') ?>" class="btn btn-primary">Voir les équipements</a>
     <a href="<?= url('/prets/nouveau') ?>" class="btn btn-outline-primary">Nouveau prêt</a>
