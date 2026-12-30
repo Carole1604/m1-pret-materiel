@@ -39,8 +39,8 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | :---- | :---- | :---- | :---- | :---- |
 | 20 min | 1 | Commandes d'observation (`run`, `images`, `ps -a`), `composer install` et tests de l'application lancés dans des conteneurs | Port 8080 déjà occupé par un conteneur `phpmyadmin` d'un autre projet ; `vendor/` aurait appartenu à root | `docker stop phpmyadmin` ; option `--user "$(id -u):$(id -g)"` |
 | 15 min | 2 | `docker/apache.conf`, `docker/entrypoint.sh`, `Dockerfile` (6 trous), `.dockerignore`, construction de l'image (`docker build`, 2 min 24) et lancement (`docker run -p 8080:80`) | Sous Apache, les pages 404 et 405 étaient renvoyées avec le code 200 | Dans `erreur()`, page capturée avec `ob_start()` et confiée à la réponse de Flight avant l'envoi |
-|  | 3 |  |  |  |
-|  | 4 |  |  |  |
+| 10 min | 3 | `docker-compose.yml` (service `web`, port 8080:80, variable `DB_FILE`, volume `donnees`), `config/config.php` avec `getenv('DB_FILE')` et valeur par défaut, tests `up --build`, prêt créé, `down`/`up`, `down -v`, application et tests sans Docker | Avertissement `No services to build` sans `--build` | Aucun problème : l'image existait déjà |
+| 15 min | 4 | Expérience A : persistance avec volume, perte des données avec `down -v`, perte des données sans volume (lignes en commentaire), `docker volume inspect` | Comprendre pourquoi le prêt disparaît sans volume | Sans volume, la base est dans le conteneur, supprimé par `down` |
 |  | 5 |  |  |  |
 |  | 6 |  |  |  |
 
@@ -122,10 +122,17 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
 > Réponse :
+- **La configuration vient de l'environnement plutôt que du code**, pour que le même code fonctionne partout sans modification : sur ma machine avec `php -S` (valeur par défaut), dans Docker (valeur donnée par `docker-compose.yml`), et demain sur un serveur. C'est celui qui lance l'application qui choisit la configuration, pas le développeur qui écrit le code. Cela évite aussi d'écrire dans les fichiers versionnés des valeurs propres à une machine ou des secrets (mots de passe), qui seraient alors publiés sur GitHub. J'ai vérifié qu'en changeant seulement `DB_FILE` dans `docker-compose.yml`, l'application utilise un autre fichier de base sans aucune modification du code.
+- **`docker compose down`** arrête et supprime les conteneurs et le réseau, mais **garde les volumes** : au prochain `up`, la base est retrouvée avec ses données. **`docker compose down -v`** supprime **en plus** les volumes nommés déclarés dans le fichier : toutes les données sont perdues, et la base est recréée au démarrage suivant. Dans mes logs, `down -v` affiche bien `Volume seance-06_donnees Removed`.
 
 **Partie 4 : où Docker stocke-t-il le volume sur votre machine (`docker volume inspect`) ? Quelles données de votre application méritent-elles un volume ?**
 
 > Réponse :
+- **Où Docker stocke-t-il le volume ?** `docker volume inspect seance-06_donnees` indique `"Mountpoint": "/var/lib/docker/volumes/seance-06_donnees/_data"` : c'est un dossier de ma machine, géré par Docker (il faut les droits administrateur pour y accéder directement). Le volume a été créé le 30/12/2026 à 16:04, avec le pilote `local`, et Compose l'a étiqueté avec le nom du projet (`seance-06`) et du volume (`donnees`).
+- **Quelles données méritent un volume ?** Les données qui doivent survivre à la suppression ou à la reconstruction du conteneur, et qui changent pendant que l'application tourne :
+  - la **base de données** `pret.sqlite` : les équipements et les prêts enregistrés ;
+  - le **journal des erreurs** `erreurs.log` du défi C de la séance 5, utile pour comprendre une panne passée.
+  Ils sont tous les deux dans `data/`, déjà monté sur le volume. En revanche, le **code**, les **vues** et `vendor/` n'ont pas besoin de volume : ils sont dans l'image et ne changent qu'en reconstruisant celle-ci.
 
 **Partie 5 : que se passerait-il à chaque modification de code si `COPY composer...` et `RUN composer install` venaient après `COPY . .` ?**
 
@@ -146,12 +153,22 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | `php tests/modeles.php` sur la machine hôte |  |  |
 | Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne, mêmes codes HTTP (404, 405) après la correction de `erreur()` | Oui |
 | `php tests/modeles.php` sur la machine hôte | 20 tests réussis | Oui |
+| `docker compose up --build` : application accessible sur `http://localhost:8080` | Image `seance-06-web` construite en 18 s (couches 2 à 9 en cache), volume `seance-06_donnees` créé, application accessible | Oui |
+| Logs du premier démarrage : création de la base | `Première exécution : création de la base`, puis `Base créée : 4 équipements` | Oui |
+| Logs d'un second démarrage : pas de recréation | Après `down` puis `up` : aucun message « Première exécution », Apache démarre directement | Oui : `entrypoint.sh` trouve le fichier de la base dans le volume et ne lance pas `init.php` |
+| Prêt créé, puis `docker compose down` et `docker compose up` : prêt présent ? | Oui, le prêt est toujours affiché sur `/equipements/3` | Oui : la base est dans le volume, qui survit à la suppression du conteneur |
+| `docker compose down -v` puis `docker compose up` : état de la base | Volume supprimé puis recréé, « Première exécution : création de la base » dans les logs, prêt disparu : base de départ avec 4 équipements | Oui : `-v` supprime aussi le volume |
+| Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne : `DB_FILE` n'est pas défini, donc `config.php` utilise `data/pret.sqlite` de ma machine | Oui |
+| `php tests/modeles.php` sur la machine hôte | 20 tests réussis | Oui |
 
 ---
 
 ## 4\. Expériences A et B (parties 4 et 5\)
 
-- **Expérience A : résultat avec volume, avec `down -v`, sans volume** :  
+- **Expérience A : résultat avec volume, avec `down -v`, sans volume** :
+  - **Avec le volume** : prêt créé, puis `docker compose down` et `docker compose up -d` : le prêt est **toujours présent**, et les logs n'affichent pas « Première exécution » : la base a été retrouvée dans le volume `seance-06_donnees`.
+  - **Avec `docker compose down -v`** : le volume est supprimé (`Volume seance-06_donnees Removed`), puis recréé vide au `up -d` (`Volume seance-06_donnees Created`). L'entrée affiche « Première exécution : création de la base » puis « Base créée : 4 équipements » : la base est revenue à son état de départ et le prêt a disparu.
+  - **Sans volume** (lignes `volumes` en commentaire) : prêt créé, puis `docker compose down` et `docker compose up -d` : le prêt **a disparu** et les logs affichent de nouveau « Première exécution : création de la base ». Sans volume, la base est écrite dans le conteneur lui-même, et `down` supprime le conteneur avec ses données. Le volume `seance-06_donnees` n'a pas été supprimé pour autant : une fois les lignes rétablies, le conteneur a retrouvé la base qu'il contenait.  
 - **Expérience B : durée de la 2e construction sans modification** :  
 - **Expérience B : couches recalculées après modification d'une vue, puis de `composer.json`** :  
 - **Expérience B : taille de l'image et couche la plus lourde** :
