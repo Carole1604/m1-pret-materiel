@@ -38,7 +38,7 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | Heure | Partie | Actions réalisées | Difficulté rencontrée | Solution trouvée |
 | :---- | :---- | :---- | :---- | :---- |
 | 20 min | 1 | Commandes d'observation (`run`, `images`, `ps -a`), `composer install` et tests de l'application lancés dans des conteneurs | Port 8080 déjà occupé par un conteneur `phpmyadmin` d'un autre projet ; `vendor/` aurait appartenu à root | `docker stop phpmyadmin` ; option `--user "$(id -u):$(id -g)"` |
-|  | 2 |  |  |  |
+| 15 min | 2 | `docker/apache.conf`, `docker/entrypoint.sh`, `Dockerfile` (6 trous), `.dockerignore`, construction de l'image (`docker build`, 2 min 24) et lancement (`docker run -p 8080:80`) | Sous Apache, les pages 404 et 405 étaient renvoyées avec le code 200 | Dans `erreur()`, page capturée avec `ob_start()` et confiée à la réponse de Flight avant l'envoi |
 |  | 3 |  |  |  |
 |  | 4 |  |  |  |
 |  | 5 |  |  |  |
@@ -67,7 +67,57 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 
 **Partie 2 : pourquoi copier `composer.json` et `composer.lock` avant le reste du code ? Que se passe-t-il à la deuxième construction sans modification ? Pourquoi Apache sert-il `public/` et pas la racine du projet ?**
 
+**Explication ligne par ligne des fichiers fournis**
+
+`docker/apache.conf` :
+
+| Ligne | Rôle |
+| :---- | :---- |
+| `<Directory /var/www/html/public>` | Les règles qui suivent s'appliquent au dossier `public/` de l'application dans le conteneur |
+| `AllowOverride None` | Apache ignore les fichiers `.htaccess` : toute la configuration est dans ce fichier (plus sûr et plus rapide) |
+| `Require all granted` | Tout le monde a le droit d'accéder aux fichiers de ce dossier |
+| `FallbackResource /index.php` | Si l'adresse ne correspond à aucun fichier réel de `public/`, Apache exécute `index.php` : c'est le point d'entrée unique de la séance 3, comme `php -S ... -t public` |
+| `</Directory>` | Fin du bloc |
+
+`docker/entrypoint.sh` :
+
+| Ligne | Rôle |
+| :---- | :---- |
+| `#!/bin/sh` | Le script est exécuté par le shell `sh` |
+| `set -e` | Le script s'arrête à la première commande en erreur, au lieu de continuer |
+| `cd /var/www/html` | Se place dans le dossier de l'application, pour que les chemins relatifs fonctionnent |
+| `if [ ! -f "${DB_FILE:-data/pret.sqlite}" ]; then` | Si le fichier de la base n'existe pas encore. `${DB_FILE:-data/pret.sqlite}` vaut la variable d'environnement `DB_FILE` si elle est définie, et `data/pret.sqlite` sinon |
+| `echo "Première exécution : création de la base"` | Affiche un message dans les logs du conteneur |
+| `runuser -u www-data -- php init.php` | Lance `init.php` avec l'utilisateur `www-data` (celui d'Apache), pour que la base créée lui appartienne et qu'Apache puisse ensuite y écrire |
+| `fi` | Fin du `if` |
+| `exec "$@"` | Remplace le script par la commande reçue en argument, c'est-à-dire le `CMD` du Dockerfile (`apache2-foreground`). Apache devient alors le processus principal du conteneur et reçoit directement les signaux d'arrêt (Ctrl+C) |
+
+`Dockerfile` :
+
+| Ligne | Rôle |
+| :---- | :---- |
+| `FROM php:8.3-apache` | Part de l'image officielle PHP 8.3 avec Apache |
+| `ENV APACHE_DOCUMENT_ROOT=...public` | Définit une variable d'environnement : le dossier servi par Apache |
+| `RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' ...` | Remplace, dans la configuration d'Apache, le dossier servi par défaut (`/var/www/html`) par `public/` |
+| `COPY docker/apache.conf .../application.conf` | Copie notre configuration dans le dossier des configurations d'Apache |
+| `RUN a2enconf application` | Active cette configuration |
+| `RUN apt-get update && apt-get install -y --no-install-recommends git unzip && rm -rf /var/lib/apt/lists/*` | Installe `git` et `unzip`, dont Composer a besoin, sans paquets superflus, puis supprime la liste des paquets téléchargée pour alléger l'image. Tout est sur une seule ligne `RUN` pour ne créer qu'une couche |
+| `COPY --from=composer:2 /usr/bin/composer /usr/bin/composer` | Récupère seulement le programme `composer` dans l'image `composer:2`, sans installer toute l'image |
+| `WORKDIR /var/www/html` | Dossier de travail pour toutes les instructions suivantes |
+| `COPY composer.json composer.lock ./` | Copie d'abord **seulement** les fichiers de dépendances |
+| `RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist` | Installe les dépendances de `composer.lock`, sans les outils de développement (`--no-dev`), sans scripts, sans générer le chargeur (le code n'est pas encore copié), à partir d'archives (`--prefer-dist`) |
+| `COPY . .` | Copie tout le code de l'application, sauf ce qu'exclut `.dockerignore` |
+| `RUN composer dump-autoload --optimize && mkdir -p data && chown -R www-data:www-data data` | Génère le chargeur PSR-4 optimisé, crée `data/` et le donne à l'utilisateur d'Apache, qui doit pouvoir y écrire la base |
+| `COPY docker/entrypoint.sh /usr/local/bin/entrypoint.sh` | Copie le script de démarrage |
+| `RUN chmod +x ...` | Le rend exécutable |
+| `EXPOSE 80` | Indique (documente) que le conteneur écoute sur le port 80 ; c'est `-p 8080:80` qui le publie réellement |
+| `ENTRYPOINT ["/usr/local/bin/entrypoint.sh"]` | Le script lancé à chaque démarrage du conteneur |
+| `CMD ["apache2-foreground"]` | La commande transmise au script (`"$@"`) : démarre Apache au premier plan, ce qui garde le conteneur en vie |
+
 > Réponse :
+- **Copier `composer.json` et `composer.lock` avant le reste du code** permet de profiter du cache de Docker : chaque instruction crée une couche, réutilisée tant que l'instruction et les fichiers copiés ne changent pas. Les dépendances changent rarement, le code souvent. Ainsi, quand je modifie seulement le code, la couche `RUN composer install` est réutilisée, et seules les couches à partir de `COPY . .` sont reconstruites.
+- **À la deuxième construction sans modification**, toutes les couches sont marquées `CACHED` : Docker ne réexécute rien, et la construction ne prend que quelques secondes.
+- **Apache sert `public/` et pas la racine**, pour appliquer la règle de la séance 3 : seul le point d'entrée et les fichiers destinés au navigateur sont accessibles. Je l'ai vérifié : `/composer.json` et `/data/pret.sqlite` répondent 404, alors qu'ils existent bien dans le conteneur. Si la racine était servie, n'importe qui pourrait télécharger la base, la configuration ou le code source.
 
 **Partie 3 : pourquoi la configuration vient-elle de l'environnement plutôt que du code ? Quelle différence entre `docker compose down` et `docker compose down -v` ?**
 
@@ -94,6 +144,8 @@ Notez le résultat de `docker --version` et de `docker run hello-world`, ou le m
 | `docker compose down -v` puis `docker compose up` : état de la base |  |  |
 | Application lancée sans Docker (`php -S localhost:8000 -t public`) |  |  |
 | `php tests/modeles.php` sur la machine hôte |  |  |
+| Application lancée sans Docker (`php -S localhost:8000 -t public`) | Fonctionne, mêmes codes HTTP (404, 405) après la correction de `erreur()` | Oui |
+| `php tests/modeles.php` sur la machine hôte | 20 tests réussis | Oui |
 
 ---
 
@@ -142,6 +194,8 @@ Message d'erreur copié exactement, avec le fichier et la ligne indiqués.
 | :---- | :---- | :---- | :---- |
 | Avertissement : `Composer could not detect the root package (etu/pret-materiel) version, defaulting to '1.0.0'` | Le dossier monté ne contient pas de dépôt git (le `.git` est à la racine du dépôt, pas dans `seance-06/`) et `composer.json` n'a pas de champ `version` | Aucune : c'est un simple avertissement, sans conséquence sur l'installation | — |
 | Port 8080 déjà occupé (visible dans `docker ps -a`) | Un conteneur `phpmyadmin` d'un autre projet publie déjà le port 8080 | `docker stop phpmyadmin` pendant la séance | Vérifier les ports utilisés avec `docker ps` avant de publier un port |
+| Aucun message : sous Apache (conteneur), `/equipements/abc` et `POST /equipements` répondaient **200** avec la page « Erreur 404 » ou « Erreur 405 » ; avec `php -S`, les codes étaient corrects | Dans `erreur()`, `afficher()` faisait des `echo` : sous Apache, le premier `echo` envoie immédiatement les en-têtes avec le code 200, avant que `Flight::stop()` ne fixe le bon code. Le serveur `php -S` envoie les en-têtes plus tard, ce qui cachait le défaut depuis la séance 5 | `ob_start()` avant `afficher()`, puis `Flight::response()->status($code)->write(ob_get_clean())` | Tester l'application dans l'environnement réel (Apache) et vérifier les codes avec `curl -i` |
+| Avertissement `AH00558: apache2: Could not reliably determine the server's fully qualified domain name` | Apache n'a pas de directive `ServerName` | Aucune : sans conséquence | — |
 
 ---
 
